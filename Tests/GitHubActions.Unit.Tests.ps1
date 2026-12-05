@@ -25,7 +25,7 @@ Describe 'GitHub Actions release contract' -Tag Unit {
     }
 
     It 'validates release intent using only the immutable remote action' {
-        $script:releaseIntent | Should -Match '(?m)^\s+pull_request_target:'
+        $script:releaseIntent | Should -Match '(?m)^\s+pull_request:'
         $script:releaseIntent | Should -Not -Match '(?m)types:\s*\[[^\]]*\bedited\b'
         $script:releaseIntent | Should -Match '(?m)types:\s*\[[^\]]*\bsynchronize\b'
         $script:releaseIntent | Should -Match '(?m)types:\s*\[[^\]]*\blabeled\b'
