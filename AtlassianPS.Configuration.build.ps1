@@ -135,9 +135,7 @@ task Lint {
     try {
         $null = Invoke-AtlassianPSModuleTests `
             -TestPath "$env:BHProjectPath/Tests/Style.Tests.ps1" `
-            -PesterVerbosity $PesterVerbosity `
-            -MinimumPesterVersion ([Version]'6.2.0') `
-            -MaximumPesterVersion ([Version]'6.2.0')
+            -PesterVerbosity $PesterVerbosity
     }
     catch {
         $lintFailures += $_.Exception.Message
