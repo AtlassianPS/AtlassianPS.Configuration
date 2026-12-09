@@ -36,15 +36,14 @@ function Get-BuildRequirementVersion {
         [String] $ModuleName
     )
 
-    $requirementsContent = Get-Content `
-        -LiteralPath (Join-Path $PSScriptRoot 'Tools/build.requirements.psd1') `
-        -Raw
-    $requirementMatch = [regex]::Match(
-        $requirementsContent,
-        "ModuleName\s*=\s*`"$([regex]::Escape($ModuleName))`";\s*RequiredVersion\s*=\s*`"(?<Version>[^`"]+)`""
-    )
-    Assert-True $requirementMatch.Success "$ModuleName must have a pinned RequiredVersion in Tools/build.requirements.psd1."
-    [Version]$requirementMatch.Groups['Version'].Value
+    # Import-PowerShellDataFile returns only the first entry of the array in build.requirements.psd1.
+    $buildRequirements = Import-LocalizedData -BaseDirectory (Join-Path $PSScriptRoot 'Tools') -FileName 'build.requirements.psd1'
+    $requirement = $buildRequirements |
+        Where-Object { $_.ModuleName -eq $ModuleName } |
+        Select-Object -First 1
+    Assert-True ($null -ne $requirement -and $requirement.RequiredVersion) "$ModuleName must have a pinned RequiredVersion in Tools/build.requirements.psd1."
+
+    [Version]$requirement.RequiredVersion
 }
 
 Import-Module AtlassianPS.Standards -RequiredVersion (Get-BuildRequirementVersion -ModuleName 'AtlassianPS.Standards') -Force -ErrorAction Stop

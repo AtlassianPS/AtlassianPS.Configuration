@@ -22,15 +22,17 @@ Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
             $content = Get-Content -LiteralPath $workflow.FullName -Raw
             [regex]::Matches(
                 $content,
-                'AtlassianPS/AtlassianPS\.Standards/\.github/(?:actions/[^\s@]+|workflows/module_(?:ci|release)\.yml)@(?<sha>[0-9a-f]{40})\s+#\s+v(?<version>\d+\.\d+\.\d+)'
+                'AtlassianPS/AtlassianPS\.Standards/[^\s@]+@(?<ref>\S+)(?:[^\S\r\n]+#[^\S\r\n]+v(?<version>\S+))?'
             )
         }
 
         @($matches).Count | Should -BeGreaterThan 0
-        @($matches | ForEach-Object { $_.Groups['sha'].Value } | Select-Object -Unique).Count |
+        foreach ($match in $matches) {
+            $match.Groups['ref'].Value | Should -Match '^[0-9a-f]{40}$' -Because $match.Value
+            $match.Groups['version'].Value | Should -Be $script:standardsVersion -Because $match.Value
+        }
+        @($matches | ForEach-Object { $_.Groups['ref'].Value } | Select-Object -Unique).Count |
             Should -Be 1
-        @($matches | ForEach-Object { $_.Groups['version'].Value } | Select-Object -Unique) |
-            Should -Be @($script:standardsVersion)
     }
 
     It 'grants the shared release workflow issue read access' {
