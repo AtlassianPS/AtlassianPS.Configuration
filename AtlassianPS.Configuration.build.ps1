@@ -1,5 +1,4 @@
 ﻿#requires -modules InvokeBuild
-#requires -modules @{ ModuleName = 'AtlassianPS.Standards'; ModuleVersion = '0.5.0'; MaximumVersion = '0.5.0' }
 
 [CmdletBinding()]
 [System.Diagnostics.CodeAnalysis.SuppressMessage('PSAvoidUsingWriteHost', '')]
@@ -28,6 +27,27 @@ catch { }
 Set-StrictMode -Version Latest
 
 Import-Module "$PSScriptRoot/Tools/BuildTools.psm1" -Force -ErrorAction Stop
+
+function Get-BuildRequirementVersion {
+    [CmdletBinding()]
+    [OutputType([Version])]
+    param(
+        [Parameter(Mandatory)]
+        [String] $ModuleName
+    )
+
+    $requirementsContent = Get-Content `
+        -LiteralPath (Join-Path $PSScriptRoot 'Tools/build.requirements.psd1') `
+        -Raw
+    $requirementMatch = [regex]::Match(
+        $requirementsContent,
+        "ModuleName\s*=\s*`"$([regex]::Escape($ModuleName))`";\s*RequiredVersion\s*=\s*`"(?<Version>[^`"]+)`""
+    )
+    Assert-True $requirementMatch.Success "$ModuleName must have a pinned RequiredVersion in Tools/build.requirements.psd1."
+    [Version]$requirementMatch.Groups['Version'].Value
+}
+
+Import-Module AtlassianPS.Standards -RequiredVersion (Get-BuildRequirementVersion -ModuleName 'AtlassianPS.Standards') -Force -ErrorAction Stop
 Import-Module Metadata -Force -ErrorAction Stop
 
 $ProjectName = 'AtlassianPS.Configuration'
@@ -521,16 +541,8 @@ task Test Init, {
     Assert-True { Test-Path $env:BHBuildOutput -PathType Container } "Release path must exist"
 
     Remove-Module $env:BHProjectName -ErrorAction SilentlyContinue
-    $requirementsContent = Get-Content `
-        -LiteralPath (Join-Path $PSScriptRoot 'Tools/build.requirements.psd1') `
-        -Raw
-    $pesterMatch = [regex]::Match(
-        $requirementsContent,
-        'ModuleName\s*=\s*"Pester";\s*RequiredVersion\s*=\s*"(?<Version>[^"]+)"'
-    )
-    Assert-True $pesterMatch.Success 'Pester must have a pinned RequiredVersion in Tools/build.requirements.psd1.'
     Get-Module Pester | Remove-Module -Force -ErrorAction SilentlyContinue
-    Import-Module Pester -RequiredVersion ([Version]$pesterMatch.Groups['Version'].Value) -Force -ErrorAction Stop
+    Import-Module Pester -RequiredVersion (Get-BuildRequirementVersion -ModuleName 'Pester') -Force -ErrorAction Stop
 
     <# $params = @{
         Path    = "$env:BHBuildOutput/$env:BHProjectName"
