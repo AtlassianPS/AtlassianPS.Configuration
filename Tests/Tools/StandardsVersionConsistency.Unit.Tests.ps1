@@ -4,7 +4,6 @@ Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
     BeforeAll {
         . "$PSScriptRoot/../Helpers/TestTools.ps1"
         $script:projectRoot = Resolve-ProjectRoot
-        $script:standardsActionSha = '7efc986344a4e8c4ffb108d5e3b69f45ef3857c4'
 
         $requirementsPath = Join-Path $script:projectRoot 'Tools/build.requirements.psd1'
         $requirements = Import-PowerShellDataFile -Path $requirementsPath
@@ -14,21 +13,26 @@ Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
         $script:standardsVersion = [string]$standardsRequirement.RequiredVersion
     }
 
-    It 'pins every Standards workflow dependency to the released build dependency' {
+    # Renovate moves the workflow pins and the build pin in one pull request,
+    # but the GitHub tag and the Gallery release can clear the release-age wait on different days,
+    # so a pull request can arrive with only one of them moved.
+    It 'pins every Standards workflow dependency to one commit of the released build dependency' {
         $workflowRoot = Join-Path $script:projectRoot '.github/workflows'
         $matches = foreach ($workflow in Get-ChildItem $workflowRoot -Filter '*.yml') {
             $content = Get-Content -LiteralPath $workflow.FullName -Raw
             [regex]::Matches(
                 $content,
-                'AtlassianPS/AtlassianPS\.Standards/\.github/(?:actions/[^\s@]+|workflows/module_release\.yml)@(?<sha>[0-9a-f]{40})\s+#\s+v(?<version>\d+\.\d+\.\d+)'
+                'AtlassianPS/AtlassianPS\.Standards/[^\s@]+@(?<ref>\S+)(?:[^\S\r\n]+#[^\S\r\n]+v(?<version>\S+))?'
             )
         }
 
         @($matches).Count | Should -BeGreaterThan 0
-        @($matches | ForEach-Object { $_.Groups['sha'].Value } | Select-Object -Unique) |
-            Should -Be @($script:standardsActionSha)
-        @($matches | ForEach-Object { $_.Groups['version'].Value } | Select-Object -Unique) |
-            Should -Be @($script:standardsVersion)
+        foreach ($match in $matches) {
+            $match.Groups['ref'].Value | Should -Match '^[0-9a-f]{40}$' -Because $match.Value
+            $match.Groups['version'].Value | Should -Be $script:standardsVersion -Because $match.Value
+        }
+        @($matches | ForEach-Object { $_.Groups['ref'].Value } | Select-Object -Unique).Count |
+            Should -Be 1
     }
 
     It 'grants the shared release workflow issue read access' {
@@ -40,13 +44,6 @@ Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
         $workflow | Should -Match 'workflows/module_release\.yml@[0-9a-f]{40}'
     }
 
-    It 'keeps the build script requirement aligned with build.requirements' {
-        $buildScript = Get-Content (Join-Path $script:projectRoot 'AtlassianPS.Configuration.build.ps1') -Raw
-        $escapedVersion = [regex]::Escape($script:standardsVersion)
-
-        $buildScript | Should -Match "ModuleName\s*=\s*'AtlassianPS\.Standards';\s*ModuleVersion\s*=\s*'$escapedVersion';\s*MaximumVersion\s*=\s*'$escapedVersion'"
-    }
-
     It 'reads the Standards version from build.requirements in setup' {
         $setupScript = Get-Content (Join-Path $script:projectRoot 'Tools/setup.ps1') -Raw
 
@@ -56,10 +53,11 @@ Describe 'AtlassianPS.Standards version consistency' -Tag Unit {
         $setupScript | Should -Not -Match "Install-Module -Name 'Configuration'"
     }
 
-    It 'loads the pinned Pester version before running the test task' {
+    It 'loads Standards and Pester in the build script at the versions pinned in build.requirements' {
         $buildScript = Get-Content (Join-Path $script:projectRoot 'AtlassianPS.Configuration.build.ps1') -Raw
 
-        $buildScript | Should -Match "ModuleName\\s\*=\\s\*`"Pester`""
-        $buildScript | Should -Match 'Import-Module Pester -RequiredVersion'
+        $buildScript | Should -Match "Import-Module AtlassianPS\.Standards -RequiredVersion \(Get-BuildRequirementVersion -ModuleName 'AtlassianPS\.Standards'\)"
+        $buildScript | Should -Match "Import-Module Pester -RequiredVersion \(Get-BuildRequirementVersion -ModuleName 'Pester'\)"
+        $buildScript | Should -Not -Match '#requires[^\r\n]+AtlassianPS\.Standards'
     }
 }
