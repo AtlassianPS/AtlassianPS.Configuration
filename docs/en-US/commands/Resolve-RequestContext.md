@@ -42,6 +42,19 @@ $connection | Disconnect-AtlassianConnection
 
 Resolve a Jira connection by name without changing the default.
 
+### EXAMPLE 2
+
+```powershell
+$context = New-AtlassianConnectionContext -Product Jira -BaseUri https://jira.example.com -Anonymous
+$context.SetValidationResult('Server', $null)
+$context.MakeStandalone()
+$context = Resolve-AtlassianRequestContext -Product Jira -RequestContext $context
+$context.Dispose()
+```
+
+Use a validated context for one request without registering it.
+MakeStandalone requires the validation result first.
+
 ## PARAMETERS
 
 ### -Product

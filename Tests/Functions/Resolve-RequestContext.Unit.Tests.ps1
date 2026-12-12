@@ -53,6 +53,7 @@ Describe 'Resolve-RequestContext' -Tag Unit {
     It 'reuses a validated standalone context without registering it' {
         $connection = Register-TestConnection work
         $standalone = New-AtlassianConnectionContext -Product Jira -BaseUri https://another.example.com -Anonymous
+        { $standalone.MakeStandalone() } | Should -Throw
         $standalone.SetValidationResult('Server', $null)
         $standalone.MakeStandalone()
 

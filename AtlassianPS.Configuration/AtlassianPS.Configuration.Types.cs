@@ -199,6 +199,11 @@ namespace AtlassianPS
                 throw new InvalidOperationException("Only a candidate can become a request context.");
             }
 
+            if (String.IsNullOrEmpty(DeploymentType))
+            {
+                throw new InvalidOperationException("Validate the product endpoint and identity before standalone use.");
+            }
+
             State = "Standalone";
         }
 

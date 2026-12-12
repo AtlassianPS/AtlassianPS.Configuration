@@ -44,6 +44,7 @@ Describe 'Select-Connection' -Tag Unit {
     It 'rejects temporary request contexts without changing the registered default' {
         $first = Register-TestConnection work
         $temporary = New-AtlassianConnectionContext -Name work -Product Jira -BaseUri https://jira.example.com -PersonalAccessToken other
+        $temporary.SetValidationResult('Server', 'test-user')
         $temporary.MakeStandalone()
         try {
             { Select-AtlassianConnection -Connection $temporary } | Should -Throw
