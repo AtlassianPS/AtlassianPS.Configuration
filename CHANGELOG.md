@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 * Named in-memory connections with product defaults.
   Product modules validate a candidate and register it, or use it once as a standalone request context.
+  The deployment type is `Cloud`, `Server` or `Data Center` for every product.
 * Portable non-secret profile import and export.
 * Verbose parameter traces use the same private redaction helper as debug traces.
 

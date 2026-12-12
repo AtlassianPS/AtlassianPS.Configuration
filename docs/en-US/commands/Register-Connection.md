@@ -28,6 +28,9 @@ Register a product-validated candidate in the shared runtime.
 This is a module integration API.
 Use the product Connect command for ordinary sign-in.
 
+Before registration, the product module validates the candidate and records the result with SetValidationResult.
+The deployment type is Cloud, Server or Data Center for every product.
+
 ## EXAMPLES
 
 ### EXAMPLE 1

@@ -168,6 +168,12 @@ namespace AtlassianPS
                 throw new InvalidOperationException("Connection metadata is frozen.");
             }
 
+            // One spelling for every product, because Get-AtlassianConnection lists them side by side.
+            if (deploymentType != "Cloud" && deploymentType != "Server" && deploymentType != "Data Center")
+            {
+                throw new ArgumentException("Deployment type must be Cloud, Server or Data Center.", "deploymentType");
+            }
+
             DeploymentType = deploymentType;
             if (!String.IsNullOrEmpty(username))
             {
