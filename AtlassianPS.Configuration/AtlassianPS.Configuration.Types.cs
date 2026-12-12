@@ -121,7 +121,6 @@ namespace AtlassianPS
 
         public Guid InstanceId { get; private set; }
         public Guid RegistryGeneration { get; private set; }
-        public Guid SourceInstanceId { get; private set; }
         public Int32 Id { get; private set; }
         public String Name { get; private set; }
         public String Product { get; private set; }
@@ -132,10 +131,6 @@ namespace AtlassianPS
         public String Username { get; private set; }
         public String AuthenticationMode { get; private set; }
         public String State { get; private set; }
-        public Boolean IsOverride
-        {
-            get { return SourceInstanceId != Guid.Empty; }
-        }
 
         public Connection(
             String name,
@@ -191,14 +186,13 @@ namespace AtlassianPS
             State = "Active";
         }
 
-        public void MakeStandalone(Guid sourceInstanceId)
+        public void MakeStandalone()
         {
             if (State != "Candidate")
             {
                 throw new InvalidOperationException("Only a candidate can become a request context.");
             }
 
-            SourceInstanceId = sourceInstanceId;
             State = "Standalone";
         }
 

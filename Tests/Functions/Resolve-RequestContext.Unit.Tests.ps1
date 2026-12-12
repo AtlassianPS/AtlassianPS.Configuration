@@ -39,37 +39,31 @@ Describe 'Resolve-RequestContext' -Tag Unit {
         }
     }
 
-    It 'isolates overrides and preserves the stored identity' {
-        $connection = Register-TestConnection work
-        $override = Resolve-AtlassianRequestContext -Product Jira -Connection $connection -PersonalAccessToken alternate
-
-        $override.InstanceId | Should -Not -Be $connection.InstanceId
-        $override.SourceInstanceId | Should -Be $connection.InstanceId
-        $override.GetAuthorizationHeader() | Should -Be 'Bearer alternate'
-        $connection.GetAuthorizationHeader() | Should -Be 'Bearer original'
-        $override.Dispose()
-
-        $connection.State | Should -Be 'Active'
-    }
-
-    It 'rejects wrong products, deserialized objects and explicit empty overrides' {
+    It 'rejects wrong products, deserialized objects and combined selectors' {
         $connection = Register-TestConnection work
 
         { Resolve-AtlassianRequestContext -Product TestProduct -Connection $connection } | Should -Throw
-        { Resolve-AtlassianRequestContext -Product Jira -Connection $connection -PersonalAccessToken '' } | Should -Throw
         { Resolve-AtlassianRequestContext -Product Jira -Connection $connection -ConnectionName work } | Should -Throw
+        { Resolve-AtlassianRequestContext -Product Jira -RequestContext $connection -Connection $connection } | Should -Throw
         $deserialized = [Management.Automation.PSSerializer]::Deserialize([Management.Automation.PSSerializer]::Serialize($connection))
 
         { Resolve-AtlassianRequestContext -Product Jira -Connection $deserialized } | Should -Throw
     }
 
-    It 'does not register standalone contexts or borrow the default identity' {
+    It 'reuses a validated standalone context without registering it' {
         $connection = Register-TestConnection work
-        $standalone = Resolve-AtlassianRequestContext -Product Jira -BaseUri https://another.example.com -Anonymous
+        $standalone = New-AtlassianConnectionContext -Product Jira -BaseUri https://another.example.com -Anonymous
+        $standalone.SetValidationResult('Server', $null)
+        $standalone.MakeStandalone()
 
-        $standalone.GetAuthorizationHeader() | Should -BeNullOrEmpty
+        $resolved = Resolve-AtlassianRequestContext -Product Jira -RequestContext $standalone
+
+        [Object]::ReferenceEquals($resolved, $standalone) | Should -BeTrue
+        $resolved.GetAuthorizationHeader() | Should -BeNullOrEmpty
         @(Get-AtlassianConnection).Count | Should -Be 1
         (Get-AtlassianConnection -Default).InstanceId | Should -Be $connection.InstanceId
         $standalone.Dispose()
+
+        { Resolve-AtlassianRequestContext -Product Jira -RequestContext $standalone } | Should -Throw
     }
 }

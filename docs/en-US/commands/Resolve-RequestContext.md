@@ -11,19 +11,19 @@ permalink: /docs/AtlassianPS.Configuration/commands/Resolve-RequestContext/
 
 ## SYNOPSIS
 
-Resolve a connection or standalone request with isolated authentication.
+Resolve the connection or request context for one product operation.
 
 ## SYNTAX
 
 ### __AllParameterSets
 
 ```powershell
-Resolve-AtlassianRequestContext [-Product] <string> [[-RequestContext] <AtlassianPS.Connection>] [[-Connection] <AtlassianPS.Connection>] [[-ConnectionName] <string>] [[-BaseUri] <uri>] [[-Credential] <pscredential>] [[-EmailAddress] <string>] [[-ApiToken] <Object>] [[-PersonalAccessToken] <Object>] [-Anonymous] [<CommonParameters>]
+Resolve-AtlassianRequestContext [-Product] <string> [[-RequestContext] <AtlassianPS.Connection>] [[-Connection] <AtlassianPS.Connection>] [[-ConnectionName] <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
-Resolve a connection or standalone request with isolated authentication.
+Resolve the connection or request context for one product operation.
 
 This is a module integration API.
 Use the product Connect command for ordinary sign-in.
@@ -33,11 +33,14 @@ Use the product Connect command for ordinary sign-in.
 ### EXAMPLE 1
 
 ```powershell
-$context = Resolve-AtlassianRequestContext -Product Jira -BaseUri https://jira.example.com -Anonymous
-$context.Dispose()
+$candidate = New-AtlassianConnectionContext -Name example -Product Jira -BaseUri https://jira.example.com -Anonymous
+$candidate.SetValidationResult('Server', $null)
+$connection = Register-AtlassianConnection -Connection $candidate
+$context = Resolve-AtlassianRequestContext -Product Jira -ConnectionName example
+$connection | Disconnect-AtlassianConnection
 ```
 
-Create a standalone context without selecting a default.
+Resolve a Jira connection by name without changing the default.
 
 ## PARAMETERS
 
@@ -60,7 +63,7 @@ Accept wildcard characters: False
 ### -RequestContext
 
 Previously resolved context to reuse for the requested product.
-Cannot be combined with connection selectors or authentication parameters.
+Cannot be combined with Connection or ConnectionName.
 Invalid, disconnected, or foreign contexts are rejected.
 
 ```yaml
@@ -104,105 +107,6 @@ Aliases: None
 
 Required: False
 Position: 3
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -BaseUri
-
-Absolute HTTP(S) API product endpoint, without query, fragment or user information.
-
-```yaml
-Type: Uri
-Parameter Sets: (All)
-Aliases: None
-
-Required: False
-Position: 4
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Credential
-
-Username and password as PSCredential.
-An explicit empty credential is invalid.
-
-```yaml
-Type: PSCredential
-Parameter Sets: (All)
-Aliases: None
-
-Required: False
-Position: 5
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -EmailAddress
-
-Cloud account email.
-Each API-token input must supply its own email.
-
-```yaml
-Type: String
-Parameter Sets: (All)
-Aliases: None
-
-Required: False
-Position: 6
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ApiToken
-
-Cloud API token as a nonempty string or SecureString.
-Requires EmailAddress.
-
-```yaml
-Type: Object
-Parameter Sets: (All)
-Aliases: None
-
-Required: False
-Position: 7
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -PersonalAccessToken
-
-Data Center personal access token as a nonempty string or SecureString.
-
-```yaml
-Type: Object
-Parameter Sets: (All)
-Aliases: PAT, BearerToken
-
-Required: False
-Position: 8
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Anonymous
-
-Explicit anonymous authentication, when supported by the product endpoint.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: (All)
-Aliases: None
-
-Required: False
-Position: Named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

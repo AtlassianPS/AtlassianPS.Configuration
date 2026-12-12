@@ -66,7 +66,8 @@ Describe 'Disconnect-Connection' -Tag Unit {
 
     It 'rejects temporary request contexts without changing the registered default' {
         $first = Register-TestConnection work
-        $temporary = Resolve-AtlassianRequestContext -Product Jira -Connection $first -PersonalAccessToken other
+        $temporary = New-AtlassianConnectionContext -Name work -Product Jira -BaseUri https://jira.example.com -PersonalAccessToken other
+        $temporary.MakeStandalone()
         try {
             { Disconnect-AtlassianConnection -Connection $temporary } | Should -Throw
             (Get-AtlassianConnection -Product Jira -Default).InstanceId | Should -Be $first.InstanceId

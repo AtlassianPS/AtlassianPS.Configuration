@@ -14,7 +14,8 @@ Describe 'AtlassianPS.Connection' -Tag Unit {
 
         { $active.BaseUri = [Uri]'https://another.example.com' } | Should -Throw
         { $active.SetValidationResult('Cloud', 'another') } | Should -Throw
-        $temporary = Resolve-AtlassianRequestContext -Product Jira -Connection $active -PersonalAccessToken temporary
+        $temporary = New-AtlassianConnectionContext -Name temporary -Product Jira -BaseUri https://jira.example.com -PersonalAccessToken temporary
+        $temporary.MakeStandalone()
         Remove-Module AtlassianPS.Configuration -Force
 
         $active.State | Should -Be 'Disconnected'

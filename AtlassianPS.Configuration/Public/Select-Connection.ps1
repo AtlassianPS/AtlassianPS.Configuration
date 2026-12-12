@@ -33,7 +33,7 @@
         }
 
         if (-not $Connection) { throw 'Connection not found.' }
-        Assert-ConnectionActive -Connection $Connection -RegisteredOnly
+        Assert-ConnectionActive -Connection $Connection
 
         $script:DefaultConnections[$Connection.Product] = $Connection.InstanceId
 

@@ -34,10 +34,9 @@
         if (-not $Connection) { throw 'Connection not found.' }
         if ($Connection.State -ne 'Disconnected' -or
             $Connection.RegistryGeneration -ne $script:RegistryGeneration -or
-            $Connection.IsOverride -or
             -not [Object]::ReferenceEquals($script:Connections[$Connection.InstanceId], $Connection)
         ) {
-            Assert-ConnectionActive -Connection $Connection -RegisteredOnly
+            Assert-ConnectionActive -Connection $Connection
         }
 
         if ($PSCmdlet.ShouldProcess($Connection.ToString(), 'Disconnect')) {

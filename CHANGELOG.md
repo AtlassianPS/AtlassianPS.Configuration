@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Added
 
-* Named in-memory connections with product defaults and isolated per-call authentication.
+* Named in-memory connections with product defaults.
+  Product modules validate a candidate and register it, or use it once as a standalone request context.
 * Portable non-secret profile import and export.
 * Verbose parameter traces use the same private redaction helper as debug traces.
 

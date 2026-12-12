@@ -58,14 +58,9 @@ Connections belong to one runspace; establish a new connection in another job or
 Unloading the shared runtime invalidates its handles.
 Generic serialization cannot save or transfer a live connection.
 
-### One-off authentication
+### Other identities
 
-Explicit authentication overrides create an isolated request context.
-They retain the selected endpoint and inherit no cookies or identity-sensitive caches.
-An API-token override supplies both its own email and token.
-Empty explicit values fail instead of falling back to the stored identity.
-The stored connection remains unchanged after success or failure.
-Standalone endpoint requests do not register a connection or change a default.
+To use another identity for one operation, open a second connection and pass it as Connection.
 
 Supply authentication through the product parameters.
 Injected Authorization/Cookie headers and low-level credential, certificate or default-credential settings are unsupported alternate identities.
