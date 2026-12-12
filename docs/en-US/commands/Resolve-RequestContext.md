@@ -46,6 +46,7 @@ Resolve a Jira connection by name without changing the default.
 
 ```powershell
 $context = New-AtlassianConnectionContext -Product Jira -BaseUri https://jira.example.com -Anonymous
+# The product module validates the endpoint and identity here, then records the result.
 $context.SetValidationResult('Server', $null)
 $context.MakeStandalone()
 $context = Resolve-AtlassianRequestContext -Product Jira -RequestContext $context
@@ -75,7 +76,7 @@ Accept wildcard characters: False
 
 ### -RequestContext
 
-Previously resolved context to reuse for the requested product.
+Context to reuse for the requested product: a registered connection, a standalone context, or a candidate that the product module is still validating.
 Cannot be combined with Connection or ConnectionName.
 Invalid, disconnected, or foreign contexts are rejected.
 
