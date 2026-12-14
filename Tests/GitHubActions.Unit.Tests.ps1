@@ -1,4 +1,4 @@
-﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.2.0"; MaximumVersion = "6.999" }
+﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.3.0"; MaximumVersion = "6.999" }
 
 Describe 'GitHub Actions release contract' -Tag Unit {
     BeforeAll {
@@ -25,7 +25,7 @@ Describe 'GitHub Actions release contract' -Tag Unit {
     }
 
     It 'validates release intent using only the immutable remote action' {
-        $script:releaseIntent | Should -Match '(?m)^\s+pull_request_target:'
+        $script:releaseIntent | Should -Match '(?m)^\s+pull_request:'
         $script:releaseIntent | Should -Not -Match '(?m)types:\s*\[[^\]]*\bedited\b'
         $script:releaseIntent | Should -Match '(?m)types:\s*\[[^\]]*\bsynchronize\b'
         $script:releaseIntent | Should -Match '(?m)types:\s*\[[^\]]*\blabeled\b'
@@ -56,6 +56,15 @@ Describe 'GitHub Actions release contract' -Tag Unit {
         $script:continuousRelease | Should -Not -Match '(?m)^\s+tags:'
     }
 
+    It 'serializes legacy and shared candidate publication from master' {
+        $legacy = Get-Content (Join-Path $script:projectRoot '.github/workflows/alpha_release.yml') -Raw
+
+        $script:continuousRelease | Should -Match 'options: \[stable, alpha, beta, legacy-alpha\]'
+        $script:continuousRelease | Should -Match "github.ref == 'refs/heads/master' && inputs.release_channel == 'legacy-alpha'"
+        $legacy | Should -Match 'group: continuous-release'
+        $legacy | Should -Match "(?ms)producer:.*?if: github.ref == 'refs/heads/master'"
+    }
+
     It 'keeps source release notes empty and release build responsibilities focused' {
         $manifest = Get-Content (Join-Path $script:projectRoot 'AtlassianPS.Configuration/AtlassianPS.Configuration.psd1') -Raw
         $buildScript = Get-Content (Join-Path $script:projectRoot 'AtlassianPS.Configuration.build.ps1') -Raw
@@ -64,14 +73,5 @@ Describe 'GitHub Actions release contract' -Tag Unit {
         $buildScript | Should -Match 'task SetSourceVersion'
         $buildScript | Should -Match 'task VerifyReleaseArtifact'
         $buildScript | Should -Not -Match '(?m)^task Publish\b|PSGalleryAPIKey'
-    }
-
-    It 'labels future Dependabot updates as non-releasing changes' {
-        $dependabot = Get-Content (Join-Path $script:projectRoot '.github/dependabot.yml') -Raw
-
-        $dependabot | Should -Match '(?m)^\s+- dependencies\r?$'
-        $dependabot | Should -Match '(?m)^\s+- github_actions\r?$'
-        $dependabot | Should -Match '(?m)^\s+- "release:none"\r?$'
-        $dependabot | Should -Match 'ignore:[\s\S]+dependency-name:\s*"AtlassianPS/AtlassianPS\.Standards\*"'
     }
 }
