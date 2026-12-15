@@ -50,6 +50,7 @@ $registry.Resolve($null)
 ```
 
 Creates a candidate connection, validates it and registers it.
+The caller owns a candidate and its copied secret until `Register` succeeds, so it disposes a candidate that was not registered.
 The first registered connection of a product becomes its default, which `Resolve($null)` returns.
 `Resolve` throws when no connection is selected, and when it is passed a disconnected connection or one of another product.
 
