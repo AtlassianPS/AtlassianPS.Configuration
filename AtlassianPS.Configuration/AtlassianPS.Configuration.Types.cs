@@ -155,8 +155,17 @@ namespace AtlassianPS
         public void SetEndpoint(Uri baseUri, Uri siteUri, String cloudId)
         {
             AssertCandidate();
-            BaseUri = ConnectionRegistry.ValidateEndpoint(baseUri, "baseUri");
-            SiteUri = siteUri == null ? null : ConnectionRegistry.ValidateEndpoint(siteUri, "siteUri");
+
+            // A validation result describes one endpoint, so it must not carry over to another.
+            if (DeploymentType != null)
+            {
+                throw new InvalidOperationException("Set the endpoint before the validation result.");
+            }
+
+            var validBaseUri = ConnectionRegistry.ValidateEndpoint(baseUri, "baseUri");
+            var validSiteUri = siteUri == null ? null : ConnectionRegistry.ValidateEndpoint(siteUri, "siteUri");
+            BaseUri = validBaseUri;
+            SiteUri = validSiteUri;
             CloudId = String.IsNullOrEmpty(cloudId) ? null : cloudId;
         }
 

@@ -92,7 +92,7 @@ The product validates a candidate with its own API before registering it:
 
 | Member of `AtlassianPS.Connection` | Purpose |
 | --- | --- |
-| `SetEndpoint(baseUri, siteUri, cloudId)` | Records the discovered API endpoint, browser site and Cloud ID. |
+| `SetEndpoint(baseUri, siteUri, cloudId)` | Records the discovered API endpoint, browser site and Cloud ID. Call it before `SetValidationResult`. |
 | `SetValidationResult(deploymentType, username)` | Records `Cloud`, `Server` or `Data Center` and the validated user. Registration requires it. |
 | `GetAuthorizationHeader()` | Returns the Authorization header value, or `$null` for anonymous connections. |
 | `GetWebSession()` | Returns the connection's web session. |

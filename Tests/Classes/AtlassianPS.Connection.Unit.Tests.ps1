@@ -52,7 +52,14 @@ Describe 'AtlassianPS.Connection' -Tag Unit {
         $candidate.BaseUri.AbsoluteUri | Should -Be "https://api.atlassian.com/ex/confluence/$cloudId/wiki"
         $candidate.SiteUri.AbsoluteUri | Should -Be 'https://example.atlassian.net/wiki'
         $candidate.CloudId | Should -Be $cloudId
-        { $candidate.SetEndpoint('https://user:secret@example.com', $null, $null) } | Should -Throw
+        { $candidate.SetEndpoint('https://another.example.com', 'https://user:secret@example.com', $null) } | Should -Throw
+        $candidate.BaseUri.AbsoluteUri | Should -Be "https://api.atlassian.com/ex/confluence/$cloudId/wiki"
+    }
+
+    It 'rejects a new endpoint after validation' {
+        $candidate.SetValidationResult('Server', $null)
+
+        { $candidate.SetEndpoint('https://another.example.com', $null, $null) } | Should -Throw '*before the validation result*'
     }
 
     It 'freezes its metadata once registered' {
