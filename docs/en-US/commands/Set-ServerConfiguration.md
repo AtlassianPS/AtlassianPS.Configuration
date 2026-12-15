@@ -17,8 +17,7 @@ Updates a stores Server entry.
 
 ```powershell
 Set-AtlassianServerConfiguration [-Id] <UInt32> [[-Uri] <Uri>]
- [[-Name] <String>] [-Type] <ServerType> [[-Session] <WebRequestSession>]
- [[-Headers] <Hashtable>] [<CommonParameters>]
+ [[-Name] <String>] [-Type] <ServerType> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -76,7 +75,7 @@ Accept wildcard characters: False
 
 ### -Uri
 
-Absolute server endpoint without user information, a query string or a fragment.
+Absolute HTTP or HTTPS server endpoint without user information, a query string or a fragment.
 
 ```yaml
 Type: Uri
@@ -134,42 +133,6 @@ Accepted values: BITBUCKET, CONFLUENCE, JIRA
 
 Required: False
 Position: 4
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Session
-
-Compatibility WebRequestSession retained on the in-memory server object.
-It is excluded from saved and portable profiles and is ignored by Connect.
-Supply authentication when creating a connection.
-
-```yaml
-Type: WebRequestSession
-Parameter Sets: (All)
-Aliases:
-
-Required: False
-Position: 5
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Headers
-
-Compatibility headers retained on the in-memory server object.
-Headers are omitted when saving profiles, and portable exports reject profiles with nonempty headers.
-Connect uses the profile endpoint and requires explicit authentication.
-
-```yaml
-Type: Hashtable
-Parameter Sets: (All)
-Aliases:
-
-Required: False
-Position: 6
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

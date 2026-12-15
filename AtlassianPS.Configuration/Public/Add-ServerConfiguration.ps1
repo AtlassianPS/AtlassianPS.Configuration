@@ -5,7 +5,7 @@
     param(
         [Parameter( Mandatory, ValueFromPipeline, ValueFromPipelineByPropertyName )]
         [Alias('Url', 'Address')]
-        [ValidateScript( { $_.IsAbsoluteUri -and -not ($_.UserInfo -or $_.Query -or $_.Fragment) } )]
+        [ValidateScript( { $_.IsAbsoluteUri -and $_.Scheme -in 'http', 'https' -and -not ($_.UserInfo -or $_.Query -or $_.Fragment) } )]
         [Uri]
         $Uri,
 
@@ -17,15 +17,7 @@
 
         [Parameter( Mandatory, ValueFromPipelineByPropertyName )]
         [AtlassianPS.ServerType]
-        $Type,
-
-        [Parameter( ValueFromPipelineByPropertyName )]
-        [Microsoft.PowerShell.Commands.WebRequestSession]
-        $Session,
-
-        [Parameter( ValueFromPipelineByPropertyName )]
-        [Hashtable]
-        $Headers
+        $Type
     )
 
     begin {
@@ -42,15 +34,8 @@
     process {
         Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
         Write-DebugMessage -BoundParameters $PSBoundParameters
-        if ($PSBoundParameters.ContainsKey('Session')) {
-            Write-Warning 'Profile Session is deprecated and is never used by Connect. Supply authentication to Connect instead.'
-        }
-        if ($Headers.Count) {
-            Write-Warning 'Profile headers are retained only in memory and are ignored by Connect. Supply authentication when connecting.'
-        }
 
         $entryName = if ($PSBoundParameters.ContainsKey('Name')) { $Name } else { $Uri.Authority }
-        $entryHeaders = if ($PSBoundParameters.ContainsKey('Headers')) { $Headers } else { @{} }
 
         if ($serverList | Where-Object Name -eq $entryName) {
             $writeErrorSplat = @{
@@ -69,13 +54,11 @@
             $index++
 
             $config = [AtlassianPS.ServerData]@{
-                Id      = $index
-                Name    = $entryName
-                Uri     = ([Uri]($Uri.AbsoluteUri -replace "\/$", ""))
-                Type    = $Type
+                Id   = $index
+                Name = $entryName
+                Uri  = ([Uri]($Uri.AbsoluteUri -replace "\/$", ""))
+                Type = $Type
                 # IsCloudServer = (Test-ServerIsCloud -Type $Type -Uri $Uri -Headers $Headers -ErrorAction Stop -verbose)
-                Session = $Session
-                Headers = $entryHeaders
             }
 
             Write-Verbose "Adding server #$($index): [$($config.Name)]"

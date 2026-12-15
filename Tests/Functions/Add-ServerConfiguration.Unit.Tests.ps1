@@ -37,14 +37,6 @@ Describe "Add-ServerConfiguration" -Tag Unit {
                 $command | Should -HaveParameter "Type" -Mandatory -Type [AtlassianPS.ServerType]
             }
 
-            It "has a parameter 'Session' of type [Microsoft.PowerShell.Commands.WebRequestSession]" {
-                $command | Should -HaveParameter "Session" -Type [Microsoft.PowerShell.Commands.WebRequestSession]
-            }
-
-            It "has a parameter 'Headers' of type [Hashtable]" {
-                $command | Should -HaveParameter "Headers" -Type [Hashtable]
-            }
-
             It "has an alias '<AliasName>' for parameter '<ParameterName>'" -TestCases @(
                 @{ParameterName = "Uri"; AliasName = "Address" }
                 @{ParameterName = "Uri"; AliasName = "Url" }
@@ -71,11 +63,10 @@ Describe "Add-ServerConfiguration" -Tag Unit {
                             Type = "Jira"
                         }
                         [AtlassianPS.ServerData]@{
-                            Id      = 2
-                            Name    = "Google with Session"
-                            Uri     = "https://google.com"
-                            Type    = "Jira"
-                            Session = (New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession)
+                            Id   = 2
+                            Name = "Google with Session"
+                            Uri  = "https://google.com"
+                            Type = "Jira"
                         }
                     )
                 }
@@ -205,11 +196,10 @@ Describe "Add-ServerConfiguration" -Tag Unit {
                             Type = "Jira"
                         }
                         [AtlassianPS.ServerData]@{
-                            Id      = 2
-                            Name    = "Google with Session"
-                            Uri     = "https://google.com"
-                            Type    = "Jira"
-                            Session = (New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession)
+                            Id   = 2
+                            Name = "Google with Session"
+                            Uri  = "https://google.com"
+                            Type = "Jira"
                         }
                     )
                 }
@@ -239,6 +229,7 @@ Describe "Add-ServerConfiguration" -Tag Unit {
                 { Add-ServerConfiguration -Name "Github" -Uri "https://atlassianps.org" -Type Github } | Should -Throw
 
                 { Add-ServerConfiguration -Name "Relative" -Uri "relative/path" -Type Jira } | Should -Throw
+                { Add-ServerConfiguration -Name "Ftp" -Uri "ftp://atlassianps.org" -Type Jira } | Should -Throw
 
                 Get-ServerConfiguration | Should -HaveCount 5
             }
@@ -253,38 +244,6 @@ Describe "Add-ServerConfiguration" -Tag Unit {
                 (Get-ServerConfiguration).Name | Should -Contain "New Server"
             }
 
-            It "adds a server with the minimum set of parameters + Name + Session" {
-                Get-ServerConfiguration | Should -HaveCount 2
-                (Get-ServerConfiguration).Name | Should -Not -Contain "New Server"
-
-                $webSession = New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession
-                $webSession.UserAgent = "Test Value"
-                Add-ServerConfiguration -Name "New Server" -Uri "https://atlassianps.org" -Type Jira -Session $webSession
-
-                Get-ServerConfiguration | Should -HaveCount 3
-                (Get-ServerConfiguration).Name | Should -Contain "New Server"
-                (Get-ServerConfiguration | Where-Object Name -eq "New Server").Session | Should -Not -BeNullOrEmpty
-                (Get-ServerConfiguration | Where-Object Name -eq "New Server").Session.UserAgent | Should -Be "Test Value"
-            }
-
-            It "adds a server with the minimum set of parameters + Name + Session + Headers" {
-                Get-ServerConfiguration | Should -HaveCount 2
-                (Get-ServerConfiguration).Name | Should -Not -Contain "New Server"
-
-                $webSession = New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession
-                $webSession.UserAgent = "Test Value"
-                Add-ServerConfiguration -Name "New Server" -Uri "https://atlassianps.org" -Type Jira -Session $webSession -Headers @{
-                    Authorization = "Basic ABCDEF"
-                }
-
-                Get-ServerConfiguration | Should -HaveCount 3
-                (Get-ServerConfiguration).Name | Should -Contain "New Server"
-                (Get-ServerConfiguration | Where-Object Name -eq "New Server").Session | Should -Not -BeNullOrEmpty
-                (Get-ServerConfiguration | Where-Object Name -eq "New Server").Session.UserAgent | Should -Be "Test Value"
-                (Get-ServerConfiguration | Where-Object Name -eq "New Server").Headers | Should -BeOfType [Hashtable]
-                (Get-ServerConfiguration | Where-Object Name -eq "New Server").Headers.Authorization | Should -Be "Basic ABCDEF"
-
-            }
         }
     }
 }

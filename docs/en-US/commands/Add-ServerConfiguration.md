@@ -17,8 +17,7 @@ Stores a new Server entry for the module to known with what server it should tal
 
 ```powershell
 Add-AtlassianServerConfiguration [-Uri] <Uri> [[-Name] <String>]
- [-Type] <ServerType> [[-Session] <WebRequestSession>] [[-Headers] <Hashtable>]
- [<CommonParameters>]
+ [-Type] <ServerType> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -53,7 +52,7 @@ commands to identify the server by the name "Server Prod"
 
 ### -Uri
 
-Absolute server endpoint without user information, a query string or a fragment.
+Absolute HTTP or HTTPS server endpoint without user information, a query string or a fragment.
 
 ```yaml
 Type: Uri
@@ -111,42 +110,6 @@ Accepted values: BITBUCKET, CONFLUENCE, JIRA
 
 Required: True
 Position: 3
-Default value: None
-Accept pipeline input: True (ByPropertyName)
-Accept wildcard characters: False
-```
-
-### -Session
-
-Compatibility WebRequestSession retained on the in-memory server object.
-It is excluded from saved and portable profiles and is ignored by Connect.
-Supply authentication when creating a connection.
-
-```yaml
-Type: WebRequestSession
-Parameter Sets: (All)
-Aliases:
-
-Required: False
-Position: 4
-Default value: None
-Accept pipeline input: True (ByPropertyName)
-Accept wildcard characters: False
-```
-
-### -Headers
-
-Compatibility headers retained on the in-memory server object.
-Headers are omitted when saving profiles, and portable exports reject profiles with nonempty headers.
-Connect uses the profile endpoint and requires explicit authentication.
-
-```yaml
-Type: Hashtable
-Parameter Sets: (All)
-Aliases:
-
-Required: False
-Position: 5
 Default value: None
 Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False

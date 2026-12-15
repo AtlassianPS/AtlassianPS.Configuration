@@ -9,7 +9,7 @@ if ($incompatibleConfiguration.Count) {
     throw 'An incompatible Configuration dependency is loaded. Start a fresh process with Configuration >=1.6.0 within major 1.'
 }
 
-if (('AtlassianPS.ServerData' -as [Type]) -and -not ('AtlassianPS.Connection' -as [Type])) {
+if (('AtlassianPS.ServerData' -as [Type]) -and -not ('AtlassianPS.ConnectionRegistry' -as [Type])) {
     throw 'An older Configuration type assembly is loaded. Start a fresh PowerShell session before importing this version.'
 }
 
@@ -24,7 +24,7 @@ if (-not("AtlassianPS.ServerData" -as [Type])) {
     )
 
     if ($PSVersionTable.PSEdition -eq 'Core') {
-        $assemblyReferences += 'System.Security.Cryptography'
+        $assemblyReferences += 'System.Collections', 'System.Security.Cryptography'
     }
 
     Add-Type -Path (Join-Path $PSScriptRoot AtlassianPS.Configuration.Types.cs) -ReferencedAssemblies $assemblyReferences
@@ -50,25 +50,15 @@ if ($env:ATLASSIANPS_CONFIGURATION_ROOT) {
 }
 
 #region ModuleConfig
-$script:RegistryGeneration = [Guid]::NewGuid()
-$script:NextConnectionId = 0
-$script:NextGeneratedName = 0
-$script:Connections = @{}
-$script:DefaultConnections = @{}
-$script:RequestContexts = [Collections.Generic.List[WeakReference]]::new()
+# One AtlassianPS.ConnectionRegistry per product; module scope keeps connections per runspace and per import.
+$script:ConnectionRegistries = @{}
 
 $ExecutionContext.SessionState.Module.OnRemove = {
-    foreach ($connection in @($script:Connections.Values)) {
-        $connection.Dispose()
-    }
-    foreach ($reference in $script:RequestContexts) {
-        $context = $reference.Target
-        if ($context) { $context.Dispose() }
+    foreach ($registry in @($script:ConnectionRegistries.Values)) {
+        $registry.Dispose()
     }
 
-    $script:RequestContexts.Clear()
-    $script:Connections.Clear()
-    $script:DefaultConnections.Clear()
+    $script:ConnectionRegistries.Clear()
 }
 
 # Add our own Converters for serialization
@@ -93,13 +83,13 @@ Add-MetadataConverter @{
         [AtlassianPS.MessageStyle]$PSBoundParameters
     }
     [AtlassianPS.ServerData]   = {
-        "AtlassianPSServerData -Id {0} -Name {1} -Uri {2} -Type {3} -Headers {4}" -f $_.Id,
+        "AtlassianPSServerData -Id {0} -Name {1} -Uri {2} -Type {3}" -f $_.Id,
         (ConvertTo-Metadata $_.Name),
         (ConvertTo-Metadata $_.Uri.AbsoluteUri),
-        (ConvertTo-Metadata $_.Type.ToString()),
-        (ConvertTo-Metadata $_.Headers)
+        (ConvertTo-Metadata $_.Type.ToString())
     }
     AtlassianPSServerData      = {
+        # Files saved by 0.2.x also pass -Headers; it is accepted and ignored.
         param(
             $Id,
 
@@ -112,13 +102,11 @@ Add-MetadataConverter @{
             $Headers
         )
 
-        if ([string]::IsNullOrEmpty($Headers)) { $Headers = $null }
         [AtlassianPS.ServerData]@{
-            Id      = $Id
-            Name    = $Name
-            Uri     = $Uri
-            Type    = $Type
-            Headers = $Headers
+            Id   = $Id
+            Name = $Name
+            Uri  = $Uri
+            Type = $Type
         }
     }
 }

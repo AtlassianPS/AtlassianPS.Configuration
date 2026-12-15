@@ -46,11 +46,10 @@ Describe "Get-Configuration" -Tag Unit {
                             Type = "Jira"
                         }
                         [AtlassianPS.ServerData]@{
-                            Id      = 2
-                            Name    = "Google with Session"
-                            Uri     = "https://google.com"
-                            Type    = "Jira"
-                            Session = (New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession)
+                            Id   = 2
+                            Name = "Google with Session"
+                            Uri  = "https://google.com"
+                            Type = "Jira"
                         }
                     )
                 }
@@ -69,8 +68,6 @@ Describe "Get-Configuration" -Tag Unit {
                 ($config | Where-Object Name -eq "Baz").Value | Should -BeOfType [DateTime]
                 ($config | Where-Object Name -eq "ServerList").Value | Should -Not -BeNullOrEmpty
                 ($config | Where-Object Name -eq "ServerList").Value | Should -BeOfType [AtlassianPS.ServerData]
-                ($config | Where-Object Name -eq "ServerList").Value.Session[0] | Should -BeNullOrEmpty
-                ($config | Where-Object Name -eq "ServerList").Value.Session[1] | Should -Not -BeNullOrEmpty
             }
 
             It "filters the results by name of the configuration" {
@@ -122,8 +119,6 @@ Describe "Get-Configuration" -Tag Unit {
                 $config["Baz"] | Should -BeOfType [DateTime]
                 $config["ServerList"] | Should -Not -BeNullOrEmpty
                 $config["ServerList"] | Should -BeOfType [AtlassianPS.ServerData]
-                $config["ServerList"].Session[0] | Should -BeNullOrEmpty
-                $config["ServerList"].Session[1] | Should -Not -BeNullOrEmpty
             }
         }
     }

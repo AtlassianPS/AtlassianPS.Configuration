@@ -9,87 +9,106 @@ permalink: /docs/AtlassianPS.Configuration/about/authentication.html
 
 ## SHORT DESCRIPTION
 
-Named connections, explicit authentication and non-secret profiles for adopting AtlassianPS modules.
+Named live connections, authentication inputs and non-secret profiles shared by AtlassianPS product modules.
 
 ## LONG DESCRIPTION
 
-This experimental Configuration candidate supplies the shared connection runtime for JiraPS adoption.
-ConfluencePS and JiraAgilePS keep their existing authentication workflows until their separate ports.
-A local reusable connection can use stateless token authentication; it does not necessarily create a server-side cookie login.
+AtlassianPS product modules connect with their own commands, such as `Connect-Jira`.
+This module holds the connections they create and the endpoint profiles you save.
+JiraPS uses these connections; ConfluencePS and JiraAgilePS keep their own authentication until they adopt them.
 
 ### Authentication inputs
 
-Username/password uses PSCredential.
-Jira Cloud uses an email address with ApiToken for Basic authentication.
-Supported Data Center products use PersonalAccessToken for Bearer authentication without a dummy username.
-Product adapters decide which methods their APIs support.
+Username and password use a PSCredential.
+Atlassian Cloud uses an email address with an API token for Basic authentication.
+Data Center uses a personal access token for Bearer authentication, without a username.
+Product modules decide which methods their APIs support.
 Anonymous access must be requested explicitly.
 
-Token parameters accept a nonempty string or SecureString on the same parameter.
+Token parameters accept a nonempty string or a SecureString.
 A CI secret variable can be passed directly.
-For an interactive secret, use Read-Host -AsSecureString.
-An already-installed vault's Get-Secret output can supply a SecureString; no secret-management module is required.
+For an interactive secret, use `Read-Host -AsSecureString`.
+The output of an installed vault's `Get-Secret` works too; no secret-management module is required.
 
 ```powershell
 $token = Read-Host 'Jira API token' -AsSecureString
-# Supply $token and your email to the adopting product's Connect command.
-# In CI, use the same parameter with $env:JIRA_API_TOKEN.
+# In CI, pass $env:JIRA_API_TOKEN to the same parameter.
 ```
 
-The runtime owns copies of retained SecureStrings and does not dispose caller-owned values.
-SecureString limits accidental exposure; code running in the same process can still access secrets.
-String acceptance does not erase history, tracing or prior string copies.
-Basic authentication encodes email and token as base64; HTTPS protects transport.
-Diagnostics, display properties and profile export exclude authentication.
+A connection keeps its own copy of a secret and never disposes the caller's SecureString.
+SecureString limits accidental exposure; code running in the same process can still read secrets.
+Passing a string does not remove it from history, tracing or earlier copies.
+Basic authentication encodes the email and token as base64; HTTPS protects them in transit.
+Diagnostics and display properties exclude authentication.
 
-### Selection and lifetime
+### Connections
 
-A successful first connection becomes its product's default.
-Opening another leaves that default unchanged unless Default is requested.
-Select chooses an existing connection without HTTP or configuration writes.
-Explicit Connection or ConnectionName selects one operation and leaves the default unchanged.
-The two selectors are mutually exclusive.
-Names are case insensitive within a product; runtime IDs are unique across products.
+The first connection of a product becomes its default.
+Later connections leave that default unchanged unless they ask to become the default.
+Selecting another default needs no request to the server and writes no configuration.
+A connection passed to one command applies to that command only.
 
-Disconnect removes local state and invalidates retained handles.
-Removing a default does not promote another connection.
-Disconnect does not revoke tokens or log out unrelated jobs.
-Connections belong to one runspace; establish a new connection in another job or process.
-Unloading the shared runtime invalidates its handles.
-Generic serialization cannot save or transfer a live connection.
+Names are unique within a product and are not case sensitive.
+Disconnecting removes the connection from this session and invalidates every reference to it.
+Disconnecting the default leaves no default until you select one or connect again.
+Disconnecting does not revoke tokens.
 
-### Other identities
-
-To use another identity for one operation, open a second connection and pass it as Connection.
-
-Supply authentication through the product parameters.
-Injected Authorization/Cookie headers and low-level credential, certificate or default-credential settings are unsupported alternate identities.
-Remove conflicting global request defaults and use the supported product parameters.
+Connections belong to the PowerShell runspace that created them.
+Connect again in another runspace, job or process.
+Removing AtlassianPS.Configuration disconnects every connection.
+Serialization cannot save or transfer a live connection.
 
 ### Saved profiles
 
-Saved profiles contain only approved non-secret endpoint settings.
+A profile saves a name, an endpoint and a product type, and nothing else.
 Loading a profile does not sign in.
-Connect uses the profile's endpoint and the authentication supplied by the caller.
-Live defaults and credentials are never persisted.
-Portable JSON export has SchemaVersion 1 and allowlisted Id, Name, Uri and Type fields.
-Saved and exported profiles cannot contain headers or certificates.
-Import validates the complete document before changing profiles.
+Connect with the product module, using the profile's endpoint and the authentication you supply each time.
+Live connections and credentials are never saved.
+
+```powershell
+Add-AtlassianServerConfiguration -Name work -Type Jira -Uri 'https://jira.example.com'
+Get-AtlassianServerConfiguration work | Connect-Jira -PersonalAccessToken $token
+```
+
+### For module authors
+
+A product module reaches the connections of its product through [Get-AtlassianConnectionRegistry](../commands/Get-ConnectionRegistry/).
+Call it for each operation rather than caching the result, because reimporting AtlassianPS.Configuration replaces the registry.
+
+The `AtlassianPS.ConnectionRegistry` returned has these members:
+
+| Member | Purpose |
+| --- | --- |
+| `NewCandidate(name, uri, authenticationMode, emailAddress, credential, token)` | Validates the name, the endpoint and the authentication inputs, and returns an unregistered candidate. `authenticationMode` is `Credential`, `ApiToken`, `PersonalAccessToken` or `Anonymous`; pass `$null` for inputs the mode does not use. |
+| `Register(candidate, makeDefault)` | Registers a validated candidate. The first registration of a product becomes its default. |
+| `Find(name)` | Returns the connection with that name, or `$null`. An empty name throws. |
+| `List()` | Returns the connections in registration order. |
+| `Default` | The default connection, or `$null`. |
+| `Resolve(connection)` | Returns `connection` after checking that it is an active connection of this product, or the default when `connection` is `$null`. |
+| `Select(connection)` | Makes `connection` the default. |
+| `Disconnect(connection)` | Disconnects `connection`. |
+
+The product validates a candidate with its own API before registering it:
+
+| Member of `AtlassianPS.Connection` | Purpose |
+| --- | --- |
+| `SetEndpoint(baseUri, siteUri, cloudId)` | Records the discovered API endpoint, browser site and Cloud ID. |
+| `SetValidationResult(deploymentType, username)` | Records `Cloud`, `Server` or `Data Center` and the validated user. Registration requires it. |
+| `GetAuthorizationHeader()` | Returns the Authorization header value, or `$null` for anonymous connections. |
+| `GetWebSession()` | Returns the connection's web session. |
+| `Dispose()` | Disconnects the connection, or discards an unregistered candidate. |
+
+Both setters work only before registration.
+Errors from these methods reach PowerShell wrapped in a MethodInvocationException; report the inner exception to users.
+A product module only resolves a connection when the user supplied none or supplied one explicitly; an explicitly supplied `$null` is an error, not a request for the default.
 
 ### Supported flows
 
-This delivery does not implement browser OAuth, SSO, refresh-token management or automatic token renewal.
-Check the adopting product's help for endpoint discovery, scopes and deployment-specific support.
+This module does not implement browser OAuth, SSO, refresh tokens or automatic token renewal.
+Check the product module's help for endpoint discovery, scopes and deployment-specific support.
 
 ## SEE ALSO
 
 [about_JiraPS_Authentication](https://atlassianps.org/docs/JiraPS/about/authentication.html)
 
-[Get-AtlassianConnection](https://atlassianps.org/docs/AtlassianPS.Configuration/commands/Get-Connection/)
-
-## Pipeline cancellation
-
-Temporary request contexts are disposed after normal completion and errors inside the command.
-The commands use lifecycle blocks compatible with Windows PowerShell 5.1, which has no script-function cleanup block for upstream pipeline failures or cancellation.
-In that case, unreferenced secure secret copies are reclaimed by .NET; removing AtlassianPS.Configuration also disposes any retained temporary contexts.
-Cancellation therefore does not guarantee immediate disposal.
+[Get-AtlassianServerConfiguration](https://atlassianps.org/docs/AtlassianPS.Configuration/commands/Get-ServerConfiguration/)

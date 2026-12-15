@@ -5,23 +5,6 @@ Describe "[AtlassianPS.ServerData] Tests" -Tag Unit {
         . "$PSScriptRoot/../Helpers/TestTools.ps1"
         $script:moduleToTest = Initialize-TestEnvironment
         Import-Module $script:moduleToTest
-
-        $script:certificate = $null
-        $script:session = $null
-
-        # ARRANGE
-        $testPath = (Get-PSDrive TestDrive).Root
-        if (Get-Command openssl -ErrorAction SilentlyContinue) {
-            openssl req -x509 -newkey rsa:4096 -sha256 -keyout "$testPath/openssl.key" -out "$testPath/openssl.crt" -subj "/CN=company.co.nz" -days 600 -passout pass:"hunter2"
-            $script:certificate = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2 -ArgumentList "$testPath/openssl.crt"
-        }
-        else {
-            $script:certificate = Get-ChildItem -Path "Cert:\LocalMachine\" -Recurse |
-                Where-Object { $_.GetType().Name -eq "X509Certificate2" } |
-                Select-Object -First 1
-        }
-
-        $script:session = New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession
     }
     It "does not allow for an empty object" {
         { [AtlassianPS.ServerData]::new() } | Should -Throw
@@ -37,16 +20,17 @@ Describe "[AtlassianPS.ServerData] Tests" -Tag Unit {
         { [AtlassianPS.ServerData]@{ Name = "Name" } } | Should -Throw $message
         { [AtlassianPS.ServerData]@{ Uri = "https://google.com" } } | Should -Throw $message
         { [AtlassianPS.ServerData]@{ Type = "Jira" } } | Should -Throw $message
-        { [AtlassianPS.ServerData]@{ Session = $script:session } } | Should -Throw $message
-        { [AtlassianPS.ServerData]@{ Certificate = [System.Security.Cryptography.X509Certificates.X509Certificate]$script:certificate } } | Should -Throw $message
         { [AtlassianPS.ServerData]@{ Name = "Name"; Uri = "https://google.com" } } | Should -Throw $message
     }
 
     It "converts a [Hashtable] to [AtlassianPS.ServerData]" {
         { [AtlassianPS.ServerData]@{ Id = 1; Name = "Name"; Uri = "https://google.com"; Type = "Jira" } } | Should -Not -Throw
-        { [AtlassianPS.ServerData]@{ Id = 1; Name = "Name"; Uri = "https://google.com"; Type = "Jira"; Session = $script:session } } | Should -Not -Throw
-        { [AtlassianPS.ServerData]@{ Id = 1; Name = "Name"; Uri = "https://google.com"; Type = "Jira"; Session = $script:session; Headers = @{ } } } | Should -Not -Throw
-        { [AtlassianPS.ServerData]@{ Id = 1; Name = "Name"; Uri = "https://google.com"; Type = "Jira"; Session = $script:session; Certificate = [System.Security.Cryptography.X509Certificates.X509Certificate]$script:certificate ; Headers = @{ } } } | Should -Not -Throw
+    }
+
+    It "ignores authentication fields of profiles saved by older versions" {
+        $object = [AtlassianPS.ServerData]@{ Id = 1; Name = "Name"; Uri = "https://google.com"; Type = "Jira"; Headers = @{ Authorization = "Basic ABCDEF" } }
+
+        $object.PSObject.Properties.Name | Should -Be @("Id", "Name", "Uri", "Type")
     }
 
     It "has a constructor" {
@@ -63,13 +47,10 @@ Describe "[AtlassianPS.ServerData] Tests" -Tag Unit {
     Context "Types of properties" {
         BeforeAll {
             $script:object = [AtlassianPS.ServerData]@{
-                Id          = 1
-                Name        = "Name"
-                Uri         = "https://google.com"
-                Type        = "Jira"
-                Session     = $script:session
-                Certificate = [System.Security.Cryptography.X509Certificates.X509Certificate]$script:certificate
-                Headers     = @{ }
+                Id   = 1
+                Name = "Name"
+                Uri  = "https://google.com"
+                Type = "Jira"
             }
         }
 
@@ -83,10 +64,6 @@ Describe "[AtlassianPS.ServerData] Tests" -Tag Unit {
 
         It "has a Uri of type Uri" {
             $object.Uri | Should -BeOfType [Uri]
-        }
-
-        It "has a Certificate of type X509Certificate" {
-            $object.Certificate | Should -BeOfType [X509Certificate]
         }
 
         It "has a Type of type AtlassianPS.ServerType" {

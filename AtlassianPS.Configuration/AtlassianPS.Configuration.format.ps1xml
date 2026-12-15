@@ -10,6 +10,11 @@
             <TableControl>
                 <TableHeaders>
                     <TableColumnHeader>
+                        <Label>Id</Label>
+                        <Width>4</Width>
+                        <Alignment>right</Alignment>
+                    </TableColumnHeader>
+                    <TableColumnHeader>
                         <Label>Name</Label>
                         <Width>14</Width>
                         <Alignment>left</Alignment>
@@ -24,20 +29,13 @@
                         <Width>14</Width>
                         <Alignment>left</Alignment>
                     </TableColumnHeader>
-                    <TableColumnHeader>
-                        <Label>Session</Label>
-                        <Width>8</Width>
-                        <Alignment>right</Alignment>
-                    </TableColumnHeader>
-                    <TableColumnHeader>
-                        <Label>Certficate</Label>
-                        <Width>11</Width>
-                        <Alignment>right</Alignment>
-                    </TableColumnHeader>
                 </TableHeaders>
                 <TableRowEntries>
                     <TableRowEntry>
                         <TableColumnItems>
+                            <TableColumnItem>
+                                <PropertyName>Id</PropertyName>
+                            </TableColumnItem>
                             <TableColumnItem>
                                 <PropertyName>Name</PropertyName>
                             </TableColumnItem>
@@ -46,16 +44,6 @@
                             </TableColumnItem>
                             <TableColumnItem>
                                 <PropertyName>Type</PropertyName>
-                            </TableColumnItem>
-                            <TableColumnItem>
-                                <ScriptBlock>
-                                    if ($_.Session) { $true } else { $false }
-                                </ScriptBlock>
-                            </TableColumnItem>
-                            <TableColumnItem>
-                                <ScriptBlock>
-                                    if ($_.Certificate) { $true } else { $false }
-                                </ScriptBlock>
                             </TableColumnItem>
                         </TableColumnItems>
                     </TableRowEntry>
@@ -70,13 +58,16 @@
             <TableControl>
                 <TableHeaders>
                     <TableColumnHeader>
-                        <Label>Id</Label>
-                    </TableColumnHeader>
-                    <TableColumnHeader>
                         <Label>Product</Label>
                     </TableColumnHeader>
                     <TableColumnHeader>
                         <Label>Name</Label>
+                    </TableColumnHeader>
+                    <TableColumnHeader>
+                        <Label>Default</Label>
+                    </TableColumnHeader>
+                    <TableColumnHeader>
+                        <Label>User</Label>
                     </TableColumnHeader>
                     <TableColumnHeader>
                         <Label>Site</Label>
@@ -84,16 +75,10 @@
                     <TableColumnHeader>
                         <Label>Authentication</Label>
                     </TableColumnHeader>
-                    <TableColumnHeader>
-                        <Label>State</Label>
-                    </TableColumnHeader>
                 </TableHeaders>
                 <TableRowEntries>
                     <TableRowEntry>
                         <TableColumnItems>
-                            <TableColumnItem>
-                                <PropertyName>Id</PropertyName>
-                            </TableColumnItem>
                             <TableColumnItem>
                                 <PropertyName>Product</PropertyName>
                             </TableColumnItem>
@@ -101,13 +86,16 @@
                                 <PropertyName>Name</PropertyName>
                             </TableColumnItem>
                             <TableColumnItem>
+                                <PropertyName>IsDefault</PropertyName>
+                            </TableColumnItem>
+                            <TableColumnItem>
+                                <PropertyName>Username</PropertyName>
+                            </TableColumnItem>
+                            <TableColumnItem>
                                 <ScriptBlock>if ($_.SiteUri) { $_.SiteUri } else { $_.BaseUri }</ScriptBlock>
                             </TableColumnItem>
                             <TableColumnItem>
                                 <PropertyName>AuthenticationMode</PropertyName>
-                            </TableColumnItem>
-                            <TableColumnItem>
-                                <PropertyName>State</PropertyName>
                             </TableColumnItem>
                         </TableColumnItems>
                     </TableRowEntry>

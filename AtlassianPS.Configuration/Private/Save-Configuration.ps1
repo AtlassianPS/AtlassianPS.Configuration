@@ -5,14 +5,14 @@
 
     .DESCRIPTION
         Exports the current configuration through the Configuration module.
-        Rebuilds ServerList entries with only Id, Name, Uri and Type, removing URI user information, queries and fragments.
-        Live server objects retain their sessions, headers, certificates and original URIs.
+        Saves copies of the ServerList entries without URI user information, queries and fragments.
+        Live server objects keep their original URIs.
         Export failures terminate the operation.
 
     .EXAMPLE
         Save-Configuration
 
-        Persists the current settings without exporting server authentication fields.
+        Persists the current settings without secrets embedded in server URIs.
 
     .OUTPUTS
         None.
