@@ -17,8 +17,7 @@ Stores a new Server entry for the module to known with what server it should tal
 
 ```powershell
 Add-AtlassianServerConfiguration [-Uri] <Uri> [[-Name] <String>]
- [-Type] <ServerType> [[-Session] <WebRequestSession>] [[-Headers] <Hashtable>]
- [<CommonParameters>]
+ [-Type] <ServerType> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -53,7 +52,7 @@ commands to identify the server by the name "Server Prod"
 
 ### -Uri
 
-Address of the Server.
+Absolute HTTP or HTTPS server endpoint without user information, a query string or a fragment.
 
 ```yaml
 Type: Uri
@@ -77,7 +76,7 @@ This value must be unique.
 In case the ServerName was already saved, an error is written and the existing entry is not changed.
 
 Example for "Authority":
-  `https://**www.google.com**/maps?hl=en` --> `www.google.com`
+  `https://**www.google.com**/maps` --> `www.google.com`
 
 Is not case sensitive
 
@@ -111,38 +110,6 @@ Accepted values: BITBUCKET, CONFLUENCE, JIRA
 
 Required: True
 Position: 3
-Default value: None
-Accept pipeline input: True (ByPropertyName)
-Accept wildcard characters: False
-```
-
-### -Session
-
-Stores a WebSession to the server object.
-
-```yaml
-Type: WebRequestSession
-Parameter Sets: (All)
-Aliases:
-
-Required: False
-Position: 4
-Default value: None
-Accept pipeline input: True (ByPropertyName)
-Accept wildcard characters: False
-```
-
-### -Headers
-
-Stores the Headers that should be used for this server
-
-```yaml
-Type: Hashtable
-Parameter Sets: (All)
-Aliases:
-
-Required: False
-Position: 5
 Default value: None
 Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False

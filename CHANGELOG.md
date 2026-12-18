@@ -7,10 +7,42 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
+### Added
+
+* Named in-memory connections for product modules, one `AtlassianPS.ConnectionRegistry` per product, returned by `Get-AtlassianConnectionRegistry`.
+  Users manage connections through the product's own commands, such as `Connect-Jira`.
+  The first connection of a product becomes its default; the deployment type is `Cloud`, `Server` or `Data Center` for every product.
+* Verbose parameter traces use the same private redaction helper as debug traces.
+
 ### Changed
 
+* Build and tests use disposable Configuration storage and preserve user profiles.
+* Server profiles hold only `Id`, `Name`, `Uri` and `Type`; profiles saved with headers still load and lose the headers on the next save.
+* `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration` accept only HTTP(S) endpoints without user information, query strings and fragments, and saving strips them from existing profiles.
+* The server profile table shows the `Id` that `Set-AtlassianServerConfiguration` needs.
+* Debug parameter traces redact authentication and request payloads; breadcrumbs follow calls across modules.
+* Explicit `-Verbose:$false` suppresses output in verbose-enabled callers and skips parameter formatting.
+* Debug and verbose parameter traces redact network-relative URI inputs.
 * Adopt the shared alpha/beta release route with optional source branch selection, exact candidate validation, and explicit major authorization.
 * Migrated build and test tooling to AtlassianPS.Standards 0.5.0 and Pester 6, with the Pester version pinned in `Tools/build.requirements.psd1` (AtlassianPS/AtlassianPS#12, @lipkau).
+
+### Removed
+
+* The `-Session` and `-Headers` parameters of `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration`, and the `Session`, `Headers` and `Certificate` properties of `AtlassianPS.ServerData`.
+  Supply authentication when connecting with the product module.
+
+## v0.3.0-alpha0002 - integration candidate
+
+### Changed
+
+* Debug parameter traces redact authentication and request payloads; breadcrumbs follow calls across modules.
+* Saved and exported profiles support non-secret endpoint settings.
+
+## v0.3.0-alpha0001 - integration candidate
+
+### Added
+
+* Experimental shared connection runtime and portable profiles for JiraPS integration.
 
 ## v0.2.10 - 2026-08-29
 

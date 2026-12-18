@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Management.Automation;
 using Microsoft.PowerShell.Commands;
-using System.Security.Cryptography.X509Certificates;
 
 namespace AtlassianPS
 {
@@ -80,15 +79,6 @@ namespace AtlassianPS
                         Type = (ServerType)Enum.Parse(typeof(ServerType), (Table[key].ToString()), true);
                         foundType = true;
                         break;
-                    case "session":
-                        Session = Table[key];
-                        break;
-                    case "certificate":
-                        Certificate = (X509Certificate)Table[key];
-                        break;
-                    case "headers":
-                        Headers = (Hashtable)Table[key];
-                        break;
                     default:
                         break;
                 }
@@ -102,13 +92,484 @@ namespace AtlassianPS
         public Uri Uri { get; set; }
         public ServerType Type { get; set; }
         // public Boolean IsCloudServer { get; set; }
-        public Object Session { get; set; }
-        public X509Certificate Certificate { get; set; }
-        public Hashtable Headers { get; set; }
 
         public override String ToString()
         {
             return String.Format("{0} ({1})", Name, Uri);
+        }
+    }
+
+    public sealed class Connection : IDisposable
+    {
+        private readonly ConnectionRegistry registry;
+        private PSCredential credential;
+        private String authenticationUsername;
+        private System.Security.SecureString token;
+        private WebRequestSession webSession;
+
+        internal Connection(
+            ConnectionRegistry registry,
+            String name,
+            Uri baseUri,
+            String mode,
+            String email,
+            PSCredential credential,
+            System.Security.SecureString token)
+        {
+            this.registry = registry;
+            InstanceId = Guid.NewGuid();
+            Name = name;
+            Product = registry.Product;
+            BaseUri = baseUri;
+            AuthenticationMode = mode;
+            Username = credential == null ? email : credential.UserName;
+            authenticationUsername = Username;
+            this.credential = credential == null
+                ? null
+                : new PSCredential(credential.UserName, credential.Password.Copy());
+            this.token = token;
+            State = "Candidate";
+        }
+
+        public Guid InstanceId { get; private set; }
+        public String Name { get; private set; }
+        public String Product { get; private set; }
+        public Uri BaseUri { get; private set; }
+        public Uri SiteUri { get; private set; }
+        public String CloudId { get; private set; }
+        public String DeploymentType { get; private set; }
+        public String Username { get; private set; }
+        public String AuthenticationMode { get; private set; }
+        public String State { get; private set; }
+
+        public Boolean IsDefault
+        {
+            get { return State == "Active" && Object.ReferenceEquals(registry.Default, this); }
+        }
+
+        internal ConnectionRegistry Registry
+        {
+            get { return registry; }
+        }
+
+        public void SetEndpoint(Uri baseUri, Uri siteUri, String cloudId)
+        {
+            AssertCandidate();
+
+            // A validation result describes one endpoint, so it must not carry over to another.
+            if (DeploymentType != null)
+            {
+                throw new InvalidOperationException("Set the endpoint before the validation result.");
+            }
+
+            var validBaseUri = ConnectionRegistry.ValidateEndpoint(baseUri, "baseUri");
+            var validSiteUri = siteUri == null ? null : ConnectionRegistry.ValidateEndpoint(siteUri, "siteUri");
+            BaseUri = validBaseUri;
+            SiteUri = validSiteUri;
+            CloudId = String.IsNullOrEmpty(cloudId) ? null : cloudId;
+        }
+
+        public void SetValidationResult(String deploymentType, String username)
+        {
+            AssertCandidate();
+
+            // One spelling for every product, so listings of different products read alike.
+            if (deploymentType != "Cloud" && deploymentType != "Server" && deploymentType != "Data Center")
+            {
+                throw new ArgumentException("Deployment type must be Cloud, Server or Data Center.", "deploymentType");
+            }
+
+            DeploymentType = deploymentType;
+            if (!String.IsNullOrEmpty(username))
+            {
+                Username = username;
+            }
+        }
+
+        internal void Activate()
+        {
+            AssertCandidate();
+            State = "Active";
+        }
+
+        public String GetAuthorizationHeader()
+        {
+            if (State == "Disconnected")
+            {
+                throw new InvalidOperationException("Connection is disconnected.");
+            }
+
+            if (AuthenticationMode == "Anonymous")
+            {
+                return null;
+            }
+
+            String secret = null;
+            IntPtr pointer = IntPtr.Zero;
+            try
+            {
+                var secure = credential == null ? token : credential.Password;
+                pointer = System.Runtime.InteropServices.Marshal.SecureStringToBSTR(secure);
+                secret = System.Runtime.InteropServices.Marshal.PtrToStringBSTR(pointer);
+                if (AuthenticationMode == "PersonalAccessToken")
+                {
+                    return "Bearer " + secret;
+                }
+
+                return "Basic " + Convert.ToBase64String(
+                    System.Text.Encoding.UTF8.GetBytes(authenticationUsername + ":" + secret));
+            }
+            finally
+            {
+                if (pointer != IntPtr.Zero)
+                {
+                    System.Runtime.InteropServices.Marshal.ZeroFreeBSTR(pointer);
+                }
+
+                secret = null;
+            }
+        }
+
+        public WebRequestSession GetWebSession()
+        {
+            if (State == "Disconnected")
+            {
+                throw new InvalidOperationException("Connection is disconnected.");
+            }
+
+            if (webSession == null)
+            {
+                webSession = new WebRequestSession();
+            }
+
+            return webSession;
+        }
+
+        public void Dispose()
+        {
+            if (State == "Active")
+            {
+                registry.Forget(this);
+            }
+
+            if (credential != null)
+            {
+                credential.Password.Dispose();
+            }
+
+            if (token != null)
+            {
+                token.Dispose();
+            }
+
+            credential = null;
+            token = null;
+
+            var disposableSession = (webSession as object) as IDisposable;
+            if (disposableSession != null)
+            {
+                disposableSession.Dispose();
+            }
+
+            webSession = null;
+            State = "Disconnected";
+        }
+
+        public override String ToString()
+        {
+            return Product + ":" + Name + " (" + (SiteUri ?? BaseUri) + ")";
+        }
+
+        private void AssertCandidate()
+        {
+            if (State != "Candidate")
+            {
+                throw new InvalidOperationException("Only an unregistered candidate can change its endpoint or validation result.");
+            }
+        }
+    }
+
+    // Holds the live connections of one product.
+    // AtlassianPS.Configuration keeps one instance per product in its module scope, so each runspace and each import has its own.
+    public sealed class ConnectionRegistry : IDisposable
+    {
+        private readonly List<Connection> connections = new List<Connection>();
+        private Connection defaultConnection;
+        private Boolean disposed;
+
+        public ConnectionRegistry(String product)
+        {
+            if (String.IsNullOrWhiteSpace(product))
+            {
+                throw new ArgumentException("Product cannot be empty.", "product");
+            }
+
+            Product = product;
+        }
+
+        public String Product { get; private set; }
+
+        public Connection Default
+        {
+            get { return defaultConnection; }
+        }
+
+        public Connection NewCandidate(
+            String name,
+            Uri uri,
+            String authenticationMode,
+            String emailAddress,
+            PSCredential credential,
+            Object token)
+        {
+            AssertNotDisposed();
+            Uri baseUri = ValidateEndpoint(uri, "uri");
+            AssertNameAvailable(name);
+
+            // PowerShell passes $null to a String parameter as an empty string.
+            if (String.IsNullOrEmpty(emailAddress))
+            {
+                emailAddress = null;
+            }
+
+            switch (authenticationMode)
+            {
+                case "Credential":
+                    if (credential == null || credential == PSCredential.Empty ||
+                        String.IsNullOrWhiteSpace(credential.UserName) || credential.Password.Length == 0)
+                    {
+                        throw new ArgumentException("Credential must contain a username and password.", "credential");
+                    }
+
+                    AssertUnused(emailAddress != null || token != null);
+                    break;
+                case "ApiToken":
+                    if (String.IsNullOrWhiteSpace(emailAddress))
+                    {
+                        throw new ArgumentException("ApiToken requires EmailAddress.", "emailAddress");
+                    }
+
+                    AssertUnused(credential != null);
+                    break;
+                case "PersonalAccessToken":
+                    AssertUnused(emailAddress != null || credential != null);
+                    break;
+                case "Anonymous":
+                    AssertUnused(emailAddress != null || credential != null || token != null);
+                    break;
+                default:
+                    throw new ArgumentException(
+                        "Authentication mode must be Credential, ApiToken, PersonalAccessToken or Anonymous.",
+                        "authenticationMode");
+            }
+
+            System.Security.SecureString ownedToken = null;
+            if (authenticationMode == "ApiToken" || authenticationMode == "PersonalAccessToken")
+            {
+                ownedToken = CopyToken(token);
+            }
+
+            return new Connection(this, name, baseUri, authenticationMode, emailAddress, credential, ownedToken);
+        }
+
+        public Connection Register(Connection candidate, Boolean makeDefault)
+        {
+            AssertNotDisposed();
+            AssertOwned(candidate);
+            if (candidate.State != "Candidate")
+            {
+                throw new InvalidOperationException("Only an unregistered candidate can be registered.");
+            }
+
+            if (String.IsNullOrEmpty(candidate.DeploymentType))
+            {
+                throw new InvalidOperationException("Validate the product endpoint and identity before registration.");
+            }
+
+            AssertNameAvailable(candidate.Name);
+            candidate.Activate();
+            connections.Add(candidate);
+            if (makeDefault || defaultConnection == null)
+            {
+                defaultConnection = candidate;
+            }
+
+            return candidate;
+        }
+
+        public Connection Find(String name)
+        {
+            if (String.IsNullOrWhiteSpace(name))
+            {
+                throw new ArgumentException("Name cannot be empty.", "name");
+            }
+
+            foreach (Connection connection in connections)
+            {
+                if (String.Equals(connection.Name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return connection;
+                }
+            }
+
+            return null;
+        }
+
+        public Connection[] List()
+        {
+            return connections.ToArray();
+        }
+
+        // A null connection means the caller supplied none: use the default.
+        public Connection Resolve(Connection connection)
+        {
+            AssertNotDisposed();
+            if (connection == null)
+            {
+                if (defaultConnection == null)
+                {
+                    throw new InvalidOperationException(String.Format(
+                        "No {0} connection is selected. Connect, or select a connection first.", Product));
+                }
+
+                return defaultConnection;
+            }
+
+            AssertActive(connection);
+            return connection;
+        }
+
+        public void Select(Connection connection)
+        {
+            AssertActive(connection);
+            defaultConnection = connection;
+        }
+
+        public void Disconnect(Connection connection)
+        {
+            AssertActive(connection);
+            connection.Dispose();
+        }
+
+        public void Dispose()
+        {
+            foreach (Connection connection in connections.ToArray())
+            {
+                connection.Dispose();
+            }
+
+            disposed = true;
+        }
+
+        internal void Forget(Connection connection)
+        {
+            connections.Remove(connection);
+            if (Object.ReferenceEquals(defaultConnection, connection))
+            {
+                defaultConnection = null;
+            }
+        }
+
+        internal static Uri ValidateEndpoint(Uri uri, String parameterName)
+        {
+            if (uri == null || !uri.IsAbsoluteUri || (uri.Scheme != "http" && uri.Scheme != "https") ||
+                !String.IsNullOrEmpty(uri.UserInfo) || !String.IsNullOrEmpty(uri.Query) || !String.IsNullOrEmpty(uri.Fragment))
+            {
+                throw new ArgumentException(
+                    "The endpoint must be an absolute HTTP(S) URI without user information, query or fragment.",
+                    parameterName);
+            }
+
+            return new Uri(uri.AbsoluteUri.TrimEnd('/'));
+        }
+
+        private static System.Security.SecureString CopyToken(Object token)
+        {
+            var secure = token as System.Security.SecureString;
+            if (secure != null && secure.Length > 0)
+            {
+                return secure.Copy();
+            }
+
+            var text = token as String;
+            if (secure == null && !String.IsNullOrWhiteSpace(text))
+            {
+                var copy = new System.Security.SecureString();
+                foreach (Char character in text)
+                {
+                    copy.AppendChar(character);
+                }
+
+                copy.MakeReadOnly();
+                return copy;
+            }
+
+            throw new ArgumentException("Token must be a nonempty string or SecureString.", "token");
+        }
+
+        private static void AssertUnused(Boolean otherInputSupplied)
+        {
+            if (otherInputSupplied)
+            {
+                throw new ArgumentException("Supply exactly one authentication method.");
+            }
+        }
+
+        private void AssertNameAvailable(String name)
+        {
+            Connection existing = Find(name);
+            if (existing != null)
+            {
+                throw new InvalidOperationException(String.Format(
+                    "A {0} connection named '{1}' already exists. Choose another name, or disconnect '{1}' first.",
+                    Product,
+                    existing.Name));
+            }
+        }
+
+        private void AssertOwned(Connection connection)
+        {
+            if (connection == null)
+            {
+                throw new ArgumentNullException("connection");
+            }
+
+            if (!String.Equals(connection.Product, Product, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ArgumentException(String.Format(
+                    "This is a {0} connection; expected a {1} connection.", connection.Product, Product), "connection");
+            }
+
+            if (!Object.ReferenceEquals(connection.Registry, this))
+            {
+                throw new InvalidOperationException(
+                    "This connection belongs to another PowerShell runspace or an earlier import of AtlassianPS.Configuration. Connect again in this runspace.");
+            }
+        }
+
+        private void AssertActive(Connection connection)
+        {
+            AssertNotDisposed();
+            AssertOwned(connection);
+            if (connection.State == "Disconnected")
+            {
+                throw new InvalidOperationException(String.Format(
+                    "The {0} connection '{1}' is disconnected. Connect again.", Product, connection.Name));
+            }
+
+            if (connection.State != "Active")
+            {
+                throw new InvalidOperationException("The connection is not registered.");
+            }
+        }
+
+        private void AssertNotDisposed()
+        {
+            if (disposed)
+            {
+                throw new InvalidOperationException(
+                    "AtlassianPS.Configuration was removed or reimported. Connect again in this runspace.");
+            }
         }
     }
 }

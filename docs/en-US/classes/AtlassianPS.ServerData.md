@@ -66,26 +66,6 @@ Required: True
 Default value: None
 ```
 
-### Session
-
-Session is a `[WebRequestSession]` object which contains the information for connecting to this server
-
-```yaml
-Type: WebRequestSession
-Required: False
-Default value: None
-```
-
-### Headers
-
-Headers is a `[Hashtable]` describing the Headers that should be used for this server
-
-```yaml
-Type: Hashtable
-Required: False
-Default value: None
-```
-
 ## METHODS
 
 ### ToString()

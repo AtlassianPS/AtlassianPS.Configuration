@@ -41,14 +41,6 @@ Describe "Set-ServerConfiguration" -Tag Unit {
                 $command | Should -HaveParameter "Type" -Type [AtlassianPS.ServerType]
             }
 
-            It "has a parameter 'Session' of type [Microsoft.PowerShell.Commands.WebRequestSession]" {
-                $command | Should -HaveParameter "Session" -Type [Microsoft.PowerShell.Commands.WebRequestSession]
-            }
-
-            It "has a parameter 'Headers' of type [Hashtable]" {
-                $command | Should -HaveParameter "Headers" -Type [Hashtable]
-            }
-
             It "has an alias '<alias>' for parameter '<parameter>'" -TestCases @(
                 @{ParameterName = "Uri"; AliasName = "Address" }
                 @{ParameterName = "Uri"; AliasName = "Url" }
@@ -75,11 +67,10 @@ Describe "Set-ServerConfiguration" -Tag Unit {
                             Type = "Jira"
                         }
                         [AtlassianPS.ServerData]@{
-                            Id      = 2
-                            Name    = "Google with Session"
-                            Uri     = "https://google.com"
-                            Type    = "Jira"
-                            Session = (New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession)
+                            Id   = 2
+                            Name = "Google with Session"
+                            Uri  = "https://google.com"
+                            Type = "Jira"
                         }
                     )
                 }
@@ -171,11 +162,10 @@ Describe "Set-ServerConfiguration" -Tag Unit {
                             Type = "Jira"
                         }
                         [AtlassianPS.ServerData]@{
-                            Id      = 2
-                            Name    = "Google with Session"
-                            Uri     = "https://google.com"
-                            Type    = "Jira"
-                            Session = (New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession)
+                            Id   = 2
+                            Name = "Google with Session"
+                            Uri  = "https://google.com"
+                            Type = "Jira"
                         }
                     )
                 }
@@ -218,29 +208,10 @@ Describe "Set-ServerConfiguration" -Tag Unit {
                 { Set-ServerConfiguration -Id 1 -Name "None" -Uri "https://atlassianps.org" -Type "" } | Should -Throw
                 { Set-ServerConfiguration -Id 1 -Name "Github" -Uri "https://atlassianps.org" -Type Github } | Should -Throw
                 { Set-ServerConfiguration -Id 1 -Uri "relative/path" } | Should -Throw
+                { Set-ServerConfiguration -Id 1 -Uri "ftp://atlassianps.org" } | Should -Throw
                 { Set-ServerConfiguration -Id 0 -Name "Invalid" } | Should -Throw
 
                 Get-ServerConfiguration | Should -HaveCount 2
-            }
-
-            It "can change the WebSession" {
-                (Get-ServerConfiguration | Where-Object Id -eq 1).Session | Should -BeNullOrEmpty
-
-                $webSession = New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession
-                $webSession.UserAgent = "Test Value"
-                Set-ServerConfiguration -Id 1 -Session $webSession
-
-                (Get-ServerConfiguration | Where-Object Id -eq 1).Session | Should -Not -BeNullOrEmpty
-                (Get-ServerConfiguration | Where-Object Id -eq 1).Session.UserAgent | Should -Be "Test Value"
-            }
-
-            It "can change the Headers" {
-                (Get-ServerConfiguration | Where-Object Id -eq 1).Headers | Should -BeNullOrEmpty
-
-                Set-ServerConfiguration -Id 1 -Headers @{ Authorization = "Basic ABCDEF" }
-
-                (Get-ServerConfiguration | Where-Object Id -eq 1).Headers | Should -BeOfType [Hashtable]
-                (Get-ServerConfiguration | Where-Object Id -eq 1).Headers.Authorization | Should -Be "Basic ABCDEF"
             }
         }
     }

@@ -11,7 +11,7 @@
         [Parameter()]
         [ValidateNotNullOrEmpty()]
         [Alias('Url', 'Address')]
-        [ValidateScript( { $_.IsAbsoluteUri } )]
+        [ValidateScript( { $_.IsAbsoluteUri -and $_.Scheme -in 'http', 'https' -and -not ($_.UserInfo -or $_.Query -or $_.Fragment) } )]
         [Uri]
         $Uri,
 
@@ -24,15 +24,7 @@
         [Parameter()]
         [ValidateNotNullOrEmpty()]
         [AtlassianPS.ServerType]
-        $Type,
-
-        [Parameter()]
-        [Microsoft.PowerShell.Commands.WebRequestSession]
-        $Session,
-
-        [Parameter()]
-        [Hashtable]
-        $Headers
+        $Type
     )
 
     begin {
@@ -59,7 +51,7 @@
 
     process {
         Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "PSBoundParameters: $($PSBoundParameters | Out-String)"
+        Write-DebugMessage -BoundParameters $PSBoundParameters
 
         $serverEntry = Get-ServerConfiguration | Where-Object { $_.Id -eq $Id }
         if ($serverEntry) {

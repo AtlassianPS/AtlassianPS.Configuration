@@ -35,11 +35,10 @@ Describe "Save-Configuration" -Tag Unit {
                             Type = "Jira"
                         }
                         [AtlassianPS.ServerData]@{
-                            Id      = 2
-                            Name    = "Google with Session"
-                            Uri     = "https://google.com"
-                            Type    = "Jira"
-                            Session = (New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession)
+                            Id   = 2
+                            Name = "Google with Session"
+                            Uri  = "https://google.com"
+                            Type = "Jira"
                         }
                     )
                 }
@@ -70,24 +69,6 @@ Describe "Save-Configuration" -Tag Unit {
                 $after["ServerList"] | Should -Not -BeNullOrEmpty
                 ($after["ServerList"] | Select-Object -First 1) | Should -BeOfType [AtlassianPS.ServerData]
                 $after["ServerList"] | Should -HaveCount 2
-            }
-
-            It "does not allow sessions to be exported" {
-                $before = Get-Configuration
-                $after = Save-Configuration
-
-                $after["Foo"] | Should -BeOfType [String]
-                $after["Bar"] | Should -BeOfType [Int]
-                ($before["ServerList"] | Where-Object Session | Select-Object -First 1).Session.UserAgent | Should -Not -BeNullOrEmpty
-                ($after["ServerList"] | Where-Object Name -eq "Google with Session" | Select-Object -First 1).Session | Should -BeNullOrEmpty
-            }
-
-            It "does not clear sessions from the live configuration" {
-                $before = Get-Configuration -AsHashtable
-
-                Save-Configuration
-
-                ($before["ServerList"] | Where-Object Name -eq "Google with Session" | Select-Object -First 1).Session.UserAgent | Should -Not -BeNullOrEmpty
             }
         }
     }

@@ -43,7 +43,8 @@ replacement integration tests and a compatible stable Configuration prerequisite
 - Keep top-level configuration keys compatible with existing installs, especially `Message` and `ServerList`.
 - Keep `ServerList` entries compatible with `[AtlassianPS.ServerData]` serialization/deserialization.
 - Preserve metadata converter contracts in `AtlassianPS.Configuration.psm1` (`AtlassianPSMessageStyle`, `AtlassianPSServerData`).
-- Persist config only through `Save-Configuration`; it intentionally strips `ServerList[].Session` before export.
+- Persist config only through `Save-Configuration`; it intentionally strips user information, queries and fragments from `ServerList[].Uri` before export.
+- Keep the `AtlassianPSServerData` converter a plain `param()` block that still accepts `-Headers`: files saved by 0.2.x pass it.
 - Do not rename/remove persisted keys or change semantics without migration coverage and regression tests.
 
 ## Wrapper and Helper Requirements

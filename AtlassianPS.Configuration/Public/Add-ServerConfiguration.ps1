@@ -5,7 +5,7 @@
     param(
         [Parameter( Mandatory, ValueFromPipeline, ValueFromPipelineByPropertyName )]
         [Alias('Url', 'Address')]
-        [ValidateScript( { $_.IsAbsoluteUri } )]
+        [ValidateScript( { $_.IsAbsoluteUri -and $_.Scheme -in 'http', 'https' -and -not ($_.UserInfo -or $_.Query -or $_.Fragment) } )]
         [Uri]
         $Uri,
 
@@ -17,15 +17,7 @@
 
         [Parameter( Mandatory, ValueFromPipelineByPropertyName )]
         [AtlassianPS.ServerType]
-        $Type,
-
-        [Parameter( ValueFromPipelineByPropertyName )]
-        [Microsoft.PowerShell.Commands.WebRequestSession]
-        $Session,
-
-        [Parameter( ValueFromPipelineByPropertyName )]
-        [Hashtable]
-        $Headers
+        $Type
     )
 
     begin {
@@ -41,10 +33,9 @@
 
     process {
         Write-DebugMessage "ParameterSetName: $($PsCmdlet.ParameterSetName)"
-        Write-DebugMessage "PSBoundParameters: $($PSBoundParameters | Out-String)"
+        Write-DebugMessage -BoundParameters $PSBoundParameters
 
         $entryName = if ($PSBoundParameters.ContainsKey('Name')) { $Name } else { $Uri.Authority }
-        $entryHeaders = if ($PSBoundParameters.ContainsKey('Headers')) { $Headers } else { @{} }
 
         if ($serverList | Where-Object Name -eq $entryName) {
             $writeErrorSplat = @{
@@ -63,13 +54,11 @@
             $index++
 
             $config = [AtlassianPS.ServerData]@{
-                Id      = $index
-                Name    = $entryName
-                Uri     = ([Uri]($Uri.AbsoluteUri -replace "\/$", ""))
-                Type    = $Type
+                Id   = $index
+                Name = $entryName
+                Uri  = ([Uri]($Uri.AbsoluteUri -replace "\/$", ""))
+                Type = $Type
                 # IsCloudServer = (Test-ServerIsCloud -Type $Type -Uri $Uri -Headers $Headers -ErrorAction Stop -verbose)
-                Session = $Session
-                Headers = $entryHeaders
             }
 
             Write-Verbose "Adding server #$($index): [$($config.Name)]"
