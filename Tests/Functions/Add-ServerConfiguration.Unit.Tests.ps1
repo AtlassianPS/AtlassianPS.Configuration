@@ -37,6 +37,10 @@ Describe "Add-ServerConfiguration" -Tag Unit {
                 $command | Should -HaveParameter "Type" -Mandatory -Type [AtlassianPS.ServerType]
             }
 
+            It "has a parameter 'Headers' of type [Hashtable]" {
+                $command | Should -HaveParameter "Headers" -Type [Hashtable]
+            }
+
             It "has an alias '<AliasName>' for parameter '<ParameterName>'" -TestCases @(
                 @{ParameterName = "Uri"; AliasName = "Address" }
                 @{ParameterName = "Uri"; AliasName = "Url" }
@@ -262,6 +266,49 @@ Describe "Add-ServerConfiguration" -Tag Unit {
 
                 $failures | Should -HaveCount 3
                 $failures.Exception.Message | Should -Not -Match 'sentinel'
+            }
+
+            It "saves custom headers with the server" {
+                Add-ServerConfiguration -Name "Routed" -Uri "https://atlassianps.org" -Type Jira -Headers @{ 'X-Route' = 'blue' }
+
+                (Get-ServerConfiguration | Where-Object Name -eq "Routed").Headers['x-route'] | Should -Be 'blue'
+            }
+
+            It "copies the headers of a piped server" {
+                Add-ServerConfiguration -Name "Routed" -Uri "https://atlassianps.org" -Type Jira -Headers @{ 'X-Route' = 'blue' }
+
+                Get-ServerConfiguration | Where-Object Name -eq "Routed" | Add-ServerConfiguration -Name "Copy"
+
+                (Get-ServerConfiguration | Where-Object Name -eq "Copy").Headers['X-Route'] | Should -Be 'blue'
+            }
+
+            It "copies headers to a different server only when explicitly supplied" {
+                Add-ServerConfiguration -Name Routed -Uri https://jira.example.com -Type Jira -Headers @{ 'X-Route' = 'blue' }
+                $source = Get-ServerConfiguration | Where-Object Name -eq Routed
+
+                $source | Add-ServerConfiguration -Name Copy -Uri https://other.example.com
+                $source | Add-ServerConfiguration -Name Explicit -Uri https://other.example.com -Headers @{ 'X-Route' = 'green' }
+
+                (Get-ServerConfiguration | Where-Object Name -eq Copy).Headers.Count | Should -Be 0
+                (Get-ServerConfiguration | Where-Object Name -eq Explicit).Headers['X-Route'] | Should -Be 'green'
+            }
+
+            It "rejects header '<Header>' without adding the server or repeating the value" -TestCases @(
+                @{ Header = 'Authorization' }
+                @{ Header = 'cookie' }
+                @{ Header = 'X-API-KEY' }
+                @{ Header = 'host' }
+                @{ Header = 'Transfer-Encoding' }
+                @{ Header = 'Content-Type' }
+                @{ Header = 'Ocp-Apim-Subscription-Key' }
+            ) {
+                param($Header)
+
+                $failure = { Add-ServerConfiguration -Name "Rejected" -Uri "https://atlassianps.org" -Type Jira -Headers @{ $Header = 'sentinel' } } |
+                    Should -Throw -PassThru
+
+                $failure.Exception.Message | Should -Not -Match 'sentinel'
+                Get-ServerConfiguration | Should -HaveCount 2
             }
         }
     }

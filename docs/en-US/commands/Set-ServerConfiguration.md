@@ -17,12 +17,15 @@ Updates a stores Server entry.
 
 ```powershell
 Set-AtlassianServerConfiguration [-Id] <UInt32> [[-Uri] <Uri>]
- [[-Name] <String>] [-Type] <ServerType> [<CommonParameters>]
+ [[-Name] <String>] [-Type] <ServerType> [[-Headers] <Hashtable>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
 This function provides the means to change a stored server entry.
+
+Changing the scheme, host or port of `-Uri` removes the entry's custom headers, because they were meant for the previous server.
+Supply `-Headers` in the same call to keep headers for the new server.
 
 ## EXAMPLES
 
@@ -54,6 +57,16 @@ Get-AtlassianServerConfiguration |
 ```
 
 This command will replace the Uri of all stored Jira servers with the new address.
+
+### EXAMPLE 4
+
+```powershell
+Add-AtlassianServerConfiguration -Name "work" -Uri "https://jira.example.com" -Type "Jira"
+Set-AtlassianServerConfiguration -Id 1 -Headers @{ "X-Route" = "green" }
+Set-AtlassianServerConfiguration -Id 1 -Headers @{}
+```
+
+The first `Set-AtlassianServerConfiguration` replaces the custom headers of the first entry; the second removes them.
 
 ## PARAMETERS
 
@@ -133,6 +146,31 @@ Accepted values: BITBUCKET, CONFLUENCE, JIRA
 
 Required: False
 Position: 4
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Headers
+
+Custom HTTP headers that replace the entry's headers.
+Pass `@{}` to remove them.
+When omitted, the existing headers are kept, unless `-Uri` moves the entry to another scheme, host or port.
+
+Header names are not case sensitive.
+Values must be one line of printable ASCII text.
+Headers are saved in plain text, so they must not carry secrets.
+The module rejects common credential headers such as `Authorization`, `Cookie` and `X-API-Key`, and managed headers such as `Host`, `Content-Type` and `Content-Length`.
+It cannot detect secrets in arbitrary header values.
+Supply authentication when connecting instead.
+
+```yaml
+Type: Hashtable
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: 5
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

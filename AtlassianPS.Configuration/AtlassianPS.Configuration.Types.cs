@@ -79,6 +79,10 @@ namespace AtlassianPS
                         Type = (ServerType)Enum.Parse(typeof(ServerType), (Table[key].ToString()), true);
                         foundType = true;
                         break;
+                    case "headers":
+                        // Profiles saved by 0.2.x may hold authentication headers; dropping them keeps the profile usable.
+                        headers = RequestHeaders.Copy(Table[key], true);
+                        break;
                     default:
                         break;
                 }
@@ -87,11 +91,20 @@ namespace AtlassianPS
                 throw new ArgumentException("Must contain Id, Name, Uri and Type.");
         }
 
+        private Hashtable headers = new Hashtable(StringComparer.OrdinalIgnoreCase);
+
         public UInt32 Id { get; set; }
         public String Name { get; set; }
         public Uri Uri { get; set; }
         public ServerType Type { get; set; }
         // public Boolean IsCloudServer { get; set; }
+
+        // Reading returns a copy, so every change passes the validation of the setter.
+        public Hashtable Headers
+        {
+            get { return RequestHeaders.Copy(headers, false); }
+            set { headers = RequestHeaders.Copy(value, false); }
+        }
 
         public override String ToString()
         {
@@ -131,6 +144,162 @@ namespace AtlassianPS
         }
     }
 
+    // Rejects at binding time, before a command changes a profile, and without repeating a rejected value.
+    [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
+    public sealed class HeadersTransformationAttribute : ArgumentTransformationAttribute
+    {
+        public override Object Transform(EngineIntrinsics engineIntrinsics, Object inputData)
+        {
+            try
+            {
+                return RequestHeaders.Copy(inputData, false);
+            }
+            catch (ArgumentException exception)
+            {
+                throw new ArgumentTransformationMetadataException(exception.Message);
+            }
+        }
+    }
+
+    // Custom headers are saved in plain text and sent with every request to their endpoint.
+    // They must not carry credentials or change how a request is framed or routed by the HTTP stack.
+    // Messages name a rejected header but never repeat a value.
+    internal static class RequestHeaders
+    {
+        private static readonly String[] managedNames = new String[]
+        {
+            "Connection", "Content-Length", "Content-Type", "Expect", "Host", "Keep-Alive", "Proxy-Connection", "TE", "Trailer",
+            "Transfer-Encoding", "Upgrade"
+        };
+
+        // Covers Authorization, Proxy-Authorization, Cookie, Set-Cookie, X-Auth-Token, X-API-Key, Client-Secret and similar.
+        private static readonly String[] credentialNameParts = new String[]
+        {
+            "auth", "cookie", "token", "secret", "passw", "credential", "apikey", "api-key", "subscription-key",
+            "session-id", "sessionid"
+        };
+
+        private const String TokenSymbols = "!#$%&'*+-.^_`|~";
+
+        // Returns a case-insensitive copy with string values.
+        // With dropRejected, invalid entries are skipped instead of failing the whole table.
+        internal static Hashtable Copy(Object input, Boolean dropRejected)
+        {
+            var copy = new Hashtable(StringComparer.OrdinalIgnoreCase);
+            var raw = Unwrap(input);
+            var table = raw as IDictionary;
+            if (table == null)
+            {
+                // 0.2.x saved profiles without headers as an empty string.
+                if (raw == null || dropRejected)
+                {
+                    return copy;
+                }
+
+                throw new ArgumentException("Headers must be a hashtable of header names and values.");
+            }
+
+            foreach (DictionaryEntry entry in table)
+            {
+                String name = Unwrap(entry.Key) as String;
+                String value;
+                String problem = Check(name, Unwrap(entry.Value), out value);
+                if (problem == null && copy.ContainsKey(name))
+                {
+                    problem = String.Format("Header '{0}' is supplied more than once.", name);
+                }
+
+                if (problem == null)
+                {
+                    copy[name] = value;
+                }
+                else if (!dropRejected)
+                {
+                    throw new ArgumentException(problem);
+                }
+            }
+
+            return copy;
+        }
+
+        private static String Check(String name, Object rawValue, out String value)
+        {
+            value = null;
+            if (!IsToken(name))
+            {
+                return "A header name is empty or contains characters that HTTP does not allow in a name.";
+            }
+
+            foreach (String managed in managedNames)
+            {
+                if (String.Equals(name, managed, StringComparison.OrdinalIgnoreCase))
+                {
+                    return String.Format("Header '{0}' is managed by the HTTP client and cannot be set.", name);
+                }
+            }
+
+            foreach (String part in credentialNameParts)
+            {
+                if (name.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return String.Format(
+                        "Header '{0}' may carry credentials. Supply authentication when connecting instead.",
+                        name);
+                }
+            }
+
+            if (rawValue is String || (rawValue != null && rawValue.GetType().IsPrimitive))
+            {
+                value = Convert.ToString(rawValue, System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            if (value == null || !IsSingleLine(value))
+            {
+                value = null;
+                return String.Format("The value of header '{0}' must be one line of printable ASCII text.", name);
+            }
+
+            return null;
+        }
+
+        private static Boolean IsToken(String name)
+        {
+            if (String.IsNullOrEmpty(name))
+            {
+                return false;
+            }
+
+            foreach (Char character in name)
+            {
+                if (character > 0x7E || !(Char.IsLetterOrDigit(character) || TokenSymbols.IndexOf(character) >= 0))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static Boolean IsSingleLine(String value)
+        {
+            foreach (Char character in value)
+            {
+                if (character != '\t' && (character < 0x20 || character > 0x7E))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static Object Unwrap(Object input)
+        {
+            var wrapped = input as PSObject;
+            return wrapped == null ? input : wrapped.BaseObject;
+        }
+    }
+
     public sealed class Connection : IDisposable
     {
         private readonly ConnectionRegistry registry;
@@ -138,6 +307,8 @@ namespace AtlassianPS
         private String authenticationUsername;
         private System.Security.SecureString token;
         private WebRequestSession webSession;
+        private Hashtable requestHeaders;
+        private readonly Uri headerEndpoint;
 
         internal Connection(
             ConnectionRegistry registry,
@@ -146,7 +317,8 @@ namespace AtlassianPS
             String mode,
             String email,
             PSCredential credential,
-            System.Security.SecureString token)
+            System.Security.SecureString token,
+            Hashtable requestHeaders)
         {
             this.registry = registry;
             InstanceId = Guid.NewGuid();
@@ -160,6 +332,8 @@ namespace AtlassianPS
                 ? null
                 : new PSCredential(credential.UserName, credential.Password.Copy());
             this.token = token;
+            this.requestHeaders = requestHeaders;
+            headerEndpoint = baseUri;
             State = "Candidate";
         }
 
@@ -262,6 +436,29 @@ namespace AtlassianPS
             }
         }
 
+        // Custom headers belong to the endpoint the user named.
+        // A discovered endpoint on another authority, such as the Cloud API gateway, must not receive them.
+        public Hashtable GetRequestHeaders(Uri destination)
+        {
+            if (State == "Disconnected")
+            {
+                throw new InvalidOperationException("Connection is disconnected.");
+            }
+
+            if (destination == null || !destination.IsAbsoluteUri)
+            {
+                throw new ArgumentException("Destination must be an absolute URI.", "destination");
+            }
+
+            if (Uri.Compare(destination, headerEndpoint, UriComponents.SchemeAndServer, UriFormat.UriEscaped,
+                    StringComparison.OrdinalIgnoreCase) != 0)
+            {
+                return new Hashtable(StringComparer.OrdinalIgnoreCase);
+            }
+
+            return new Hashtable(requestHeaders, StringComparer.OrdinalIgnoreCase);
+        }
+
         public WebRequestSession GetWebSession()
         {
             if (State == "Disconnected")
@@ -296,6 +493,7 @@ namespace AtlassianPS
 
             credential = null;
             token = null;
+            requestHeaders.Clear();
 
             if (webSession != null)
             {
@@ -360,8 +558,22 @@ namespace AtlassianPS
             PSCredential credential,
             Object token)
         {
+            return NewCandidate(name, uri, authenticationMode, emailAddress, credential, token, null);
+        }
+
+        // Headers are the custom, non-secret headers of a saved profile, sent only to the endpoint given here.
+        public Connection NewCandidate(
+            String name,
+            Uri uri,
+            String authenticationMode,
+            String emailAddress,
+            PSCredential credential,
+            Object token,
+            Hashtable headers)
+        {
             AssertNotDisposed();
             Uri baseUri = ValidateEndpoint(uri, "uri");
+            Hashtable requestHeaders = RequestHeaders.Copy(headers, false);
             AssertNameAvailable(name);
 
             // PowerShell passes $null to a String parameter as an empty string.
@@ -407,7 +619,7 @@ namespace AtlassianPS
                 ownedToken = CopyToken(token);
             }
 
-            return new Connection(this, name, baseUri, authenticationMode, emailAddress, credential, ownedToken);
+            return new Connection(this, name, baseUri, authenticationMode, emailAddress, credential, ownedToken, requestHeaders);
         }
 
         public Connection Register(Connection candidate, Boolean makeDefault)

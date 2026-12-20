@@ -82,6 +82,30 @@ Describe 'AtlassianPS.Connection' -Tag Unit {
         $session.Cookies.Count | Should -Be 0
     }
 
+    It 'sends custom headers only to the authority of its original endpoint' {
+        $routed = $registry.NewCandidate('routed', 'https://jira.example.com/jira', 'Anonymous', $null, $null, $null, @{ 'X-Route' = 'blue' })
+        $routed.SetEndpoint('https://api.atlassian.com/ex/jira/1111/', 'https://jira.example.com/jira', '1111')
+
+        $routed.GetRequestHeaders('https://JIRA.example.com:443/other/rest')['x-route'] | Should -Be 'blue'
+        $routed.GetRequestHeaders('https://api.atlassian.com/ex/jira/1111/rest').Count | Should -Be 0
+        $routed.GetRequestHeaders('http://jira.example.com/jira/rest').Count | Should -Be 0
+        $routed.GetRequestHeaders('https://jira.example.com:8443/jira/rest').Count | Should -Be 0
+        $routed.GetRequestHeaders('https://jira.example.com.evil.test/jira').Count | Should -Be 0
+        { $routed.GetRequestHeaders('/jira/rest') } | Should -Throw '*absolute URI*'
+
+        $routed.GetRequestHeaders('https://jira.example.com')['X-Route'] = 'changed'
+
+        $routed.GetRequestHeaders('https://jira.example.com')['X-Route'] | Should -Be 'blue'
+
+        $routed.Dispose()
+
+        { $routed.GetRequestHeaders('https://jira.example.com') } | Should -Throw '*disconnected*'
+    }
+
+    It 'has no custom headers unless the candidate received some' {
+        $candidate.GetRequestHeaders('https://example.atlassian.net/wiki').Count | Should -Be 0
+    }
+
     It 'builds the authorization header of each method' {
         $credential = [PSCredential]::new('user', (ConvertTo-SecureString 'password' -AsPlainText -Force))
         $basic = $registry.NewCandidate('basic', 'https://example.com', 'Credential', $null, $credential, $null)

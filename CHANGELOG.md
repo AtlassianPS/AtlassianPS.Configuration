@@ -13,12 +13,16 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   Users manage connections through the product's own commands, such as `Connect-Jira`.
   Disconnecting also clears the headers and cookies of the connection's web session.
   The first connection of a product becomes its default; the deployment type is `Cloud`, `Server` or `Data Center` for every product.
+  A connection made with a profile's custom headers returns them from `GetRequestHeaders()` only for requests to the scheme, host and port of the profile's endpoint.
 * Verbose parameter traces use the same private redaction helper as debug traces.
 
 ### Changed
 
 * Build and tests use disposable Configuration storage and preserve user profiles.
-* Server profiles hold only `Id`, `Name`, `Uri` and `Type`; profiles saved with headers still load and lose the headers on the next save.
+* Server profiles hold only `Id`, `Name`, `Uri`, `Type` and custom `Headers`.
+  `-Headers` of `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration` rejects headers that carry or may carry credentials, such as `Authorization`, `Cookie` or `X-API-Key`, headers the HTTP client manages, such as `Host` or `Content-Length`, and malformed names or values.
+  Profiles saved with such headers still load without them.
+* `Set-AtlassianServerConfiguration -Headers` replaces the headers, `@{}` removes them, and changing the scheme, host or port of `-Uri` without `-Headers` removes them.
 * `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration` accept only HTTP(S) endpoints without user information, query strings and fragments, and saving strips them from existing profiles.
 * The server profile table shows the `Id` that `Set-AtlassianServerConfiguration` needs.
 * Debug parameter traces redact authentication and request payloads; breadcrumbs follow calls across modules.
@@ -29,7 +33,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Removed
 
-* The `-Session` and `-Headers` parameters of `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration`, and the `Session`, `Headers` and `Certificate` properties of `AtlassianPS.ServerData`.
+* The `-Session` parameter of `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration`, and the `Session` and `Certificate` properties of `AtlassianPS.ServerData`.
   Supply authentication when connecting with the product module.
 
 ### Fixed

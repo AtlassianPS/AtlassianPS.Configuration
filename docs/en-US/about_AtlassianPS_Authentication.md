@@ -60,13 +60,18 @@ Serialization cannot save or transfer a live connection.
 
 ### Saved profiles
 
-A profile saves a name, an endpoint and a product type, and nothing else.
+A profile saves a name, an endpoint, a product type and optional custom headers, and nothing else.
 Loading a profile does not sign in.
 Connect with the product module, using the profile's endpoint and the authentication you supply each time.
-Live connections and credentials are never saved.
+Live connections, credentials, cookies and certificates are never saved.
+
+Custom headers are for values such as proxy or load-balancer routing headers.
+Headers are saved in plain text.
+The module rejects common credential header names, but it cannot detect secrets in arbitrary values.
+Every connection made from the profile sends them to the scheme, host and port of the profile's endpoint, and to no other address, such as the Atlassian Cloud API gateway.
 
 ```powershell
-Add-AtlassianServerConfiguration -Name work -Type Jira -Uri 'https://jira.example.com'
+Add-AtlassianServerConfiguration -Name work -Type Jira -Uri 'https://jira.example.com' -Headers @{ 'X-Route' = 'blue' }
 Get-AtlassianServerConfiguration work | Connect-Jira -PersonalAccessToken $token
 ```
 
@@ -80,6 +85,7 @@ The `AtlassianPS.ConnectionRegistry` returned has these members:
 | Member | Purpose |
 | --- | --- |
 | `NewCandidate(name, uri, authenticationMode, emailAddress, credential, token)` | Validates the name, the endpoint and the authentication inputs, and returns an unregistered candidate. `authenticationMode` is `Credential`, `ApiToken`, `PersonalAccessToken` or `Anonymous`; pass `$null` for inputs the mode does not use. |
+| `NewCandidate(name, uri, authenticationMode, emailAddress, credential, token, headers)` | The same, with the custom headers of a profile. The candidate validates and keeps its own copy of them. |
 | `Register(candidate, makeDefault)` | Registers a validated candidate. The first registration of a product becomes its default. |
 | `Find(name)` | Returns the connection with that name, or `$null`. An empty name throws. |
 | `List()` | Returns the connections in registration order. |
@@ -95,6 +101,7 @@ The product validates a candidate with its own API before registering it:
 | `SetEndpoint(baseUri, siteUri, cloudId)` | Records the discovered API endpoint, browser site and Cloud ID. Call it before `SetValidationResult`. |
 | `SetValidationResult(deploymentType, username)` | Records `Cloud`, `Server` or `Data Center` and the validated user. Registration requires it. |
 | `GetAuthorizationHeader()` | Returns the Authorization header value, or `$null` for anonymous connections. |
+| `GetRequestHeaders(destination)` | Returns a new case-insensitive hashtable of the custom headers for a request to the absolute URI `destination`. It is empty unless `destination` has the scheme, host and port of the URI passed to `NewCandidate`. |
 | `GetWebSession()` | Returns the connection's web session. |
 | `Dispose()` | Disconnects the connection, or discards an unregistered candidate. |
 

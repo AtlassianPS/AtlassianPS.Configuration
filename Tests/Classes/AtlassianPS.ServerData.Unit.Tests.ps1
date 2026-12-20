@@ -27,10 +27,33 @@ Describe "[AtlassianPS.ServerData] Tests" -Tag Unit {
         { [AtlassianPS.ServerData]@{ Id = 1; Name = "Name"; Uri = "https://google.com"; Type = "Jira" } } | Should -Not -Throw
     }
 
-    It "ignores authentication fields of profiles saved by older versions" {
-        $object = [AtlassianPS.ServerData]@{ Id = 1; Name = "Name"; Uri = "https://google.com"; Type = "Jira"; Headers = @{ Authorization = "Basic ABCDEF" } }
+    It "drops unusable headers of profiles saved by older versions and keeps the rest" {
+        $object = [AtlassianPS.ServerData]@{
+            Id      = 1
+            Name    = "Name"
+            Uri     = "https://google.com"
+            Type    = "Jira"
+            Headers = @{ Authorization = "Basic ABCDEF"; 'X-Route' = "blue"; 'X-Bad' = "a`r`nb" }
+        }
 
-        $object.PSObject.Properties.Name | Should -Be @("Id", "Name", "Uri", "Type")
+        $object.PSObject.Properties.Name | Should -Be @("Id", "Name", "Uri", "Type", "Headers")
+        $object.Headers.Keys | Should -Be 'X-Route'
+    }
+
+    It "reads an empty string saved by older versions as no headers" {
+        ([AtlassianPS.ServerData]@{ Id = 1; Name = "Name"; Uri = "https://google.com"; Type = "Jira"; Headers = "" }).Headers.Count |
+            Should -Be 0
+    }
+
+    It "validates headers that are set and hands out copies" {
+        $object = [AtlassianPS.ServerData]::new(1, "Name", "https://google.com", "Jira")
+
+        $object.Headers = @{ 'X-Route' = "blue" }
+        $object.Headers['X-Route'] = "changed"
+
+        $object.Headers['x-route'] | Should -Be "blue"
+        { $object.Headers = @{ Cookie = "sentinel" } } | Should -Throw "*Cookie*"
+        $object.Headers['X-Route'] | Should -Be "blue"
     }
 
     It "has a constructor" {
@@ -68,6 +91,10 @@ Describe "[AtlassianPS.ServerData] Tests" -Tag Unit {
 
         It "has a Type of type AtlassianPS.ServerType" {
             $object.Type | Should -BeOfType [AtlassianPS.ServerType]
+        }
+
+        It "has Headers of type Hashtable" {
+            $object.Headers | Should -BeOfType [Hashtable]
         }
     }
 }

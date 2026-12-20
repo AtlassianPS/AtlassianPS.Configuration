@@ -24,7 +24,12 @@
         [Parameter()]
         [ValidateNotNullOrEmpty()]
         [AtlassianPS.ServerType]
-        $Type
+        $Type,
+
+        [Parameter()]
+        [AtlassianPS.HeadersTransformation()]
+        [Hashtable]
+        $Headers
     )
 
     begin {
@@ -68,6 +73,15 @@
             }
 
             if ($PSCmdlet.ShouldProcess("#$Id ($($serverEntry.Name))", "Update server configuration")) {
+                # Saved headers were meant for the previous server and must not follow the profile to another one.
+                if ($PSBoundParameters.ContainsKey('Uri') -and -not $PSBoundParameters.ContainsKey('Headers') -and
+                    $serverEntry.Headers.PSBase.Count -and
+                    [Uri]::Compare($serverEntry.Uri, $Uri, 'SchemeAndServer', 'UriEscaped', 'OrdinalIgnoreCase')) {
+                    Write-Verbose "Clearing the headers of entry #$Id because its server changed"
+
+                    $serverEntry.Headers = @{}
+                }
+
                 foreach ($property in ($PSBoundParameters.Keys | Where-Object { $_ -notin $parametersToIgnore } )) {
                     Write-Verbose "Changing [$property] of entry #$Id"
 

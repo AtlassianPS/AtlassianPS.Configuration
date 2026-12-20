@@ -6,6 +6,7 @@
     .DESCRIPTION
         Exports the current configuration through the Configuration module.
         Saves copies of the ServerList entries without URI user information, queries and fragments.
+        Custom headers are saved as they are; ServerData already rejects the ones that carry credentials.
         Live server objects keep their original URIs.
         Export failures terminate the operation.
 
@@ -42,10 +43,11 @@
             $profileUri.Fragment = ''
 
             $profile = [AtlassianPS.ServerData]@{
-                Id   = $server.Id
-                Name = $server.Name
-                Uri  = $profileUri.Uri
-                Type = $server.Type
+                Id      = $server.Id
+                Name    = $server.Name
+                Uri     = $profileUri.Uri
+                Type    = $server.Type
+                Headers = $server.Headers
             }
             $serverList.Add($profile)
         }

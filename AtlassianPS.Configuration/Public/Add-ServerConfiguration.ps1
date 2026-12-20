@@ -17,7 +17,12 @@
 
         [Parameter( Mandatory, ValueFromPipelineByPropertyName )]
         [AtlassianPS.ServerType]
-        $Type
+        $Type,
+
+        [Parameter( ValueFromPipelineByPropertyName )]
+        [AtlassianPS.HeadersTransformation()]
+        [Hashtable]
+        $Headers
     )
 
     begin {
@@ -29,6 +34,7 @@
         }
 
         $configurationChanged = $false
+        $overrideUri = $PSBoundParameters.ContainsKey('Uri') -and -not $PSBoundParameters.ContainsKey('Headers')
     }
 
     process {
@@ -53,11 +59,23 @@
             }
             $index++
 
+            # A URI override must not copy a piped profile's headers to a different server.
+            $profileHeaders = $Headers
+            if ($overrideUri -and $Headers.PSBase.Count) {
+                [Uri]$sourceUri = $null
+                if (-not [Uri]::TryCreate([String]$_.Uri, [UriKind]::Absolute, [ref]$sourceUri) -or
+                    $sourceUri.GetLeftPart('Authority') -ne $Uri.GetLeftPart('Authority')
+                ) {
+                    $profileHeaders = @{}
+                }
+            }
+
             $config = [AtlassianPS.ServerData]@{
-                Id   = $index
-                Name = $entryName
-                Uri  = ([Uri]($Uri.AbsoluteUri -replace "\/$", ""))
-                Type = $Type
+                Id      = $index
+                Name    = $entryName
+                Uri     = ([Uri]($Uri.AbsoluteUri -replace "\/$", ""))
+                Type    = $Type
+                Headers = $profileHeaders
                 # IsCloudServer = (Test-ServerIsCloud -Type $Type -Uri $Uri -Headers $Headers -ErrorAction Stop -verbose)
             }
 

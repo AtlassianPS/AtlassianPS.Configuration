@@ -9,7 +9,7 @@ if ($incompatibleConfiguration.Count) {
     throw 'An incompatible Configuration dependency is loaded. Start a fresh process with Configuration >=1.6.0 within major 1.'
 }
 
-if (('AtlassianPS.ServerData' -as [Type]) -and -not ('AtlassianPS.ConnectionRegistry' -as [Type])) {
+if (('AtlassianPS.ServerData' -as [Type]) -and -not ('AtlassianPS.HeadersTransformationAttribute' -as [Type])) {
     throw 'An older Configuration type assembly is loaded. Start a fresh PowerShell session before importing this version.'
 }
 
@@ -83,13 +83,18 @@ Add-MetadataConverter @{
         [AtlassianPS.MessageStyle]$PSBoundParameters
     }
     [AtlassianPS.ServerData]   = {
-        "AtlassianPSServerData -Id {0} -Name {1} -Uri {2} -Type {3}" -f $_.Id,
+        $headers = $_.Headers
+        $metadata = "AtlassianPSServerData -Id {0} -Name {1} -Uri {2} -Type {3}" -f $_.Id,
         (ConvertTo-Metadata $_.Name),
         (ConvertTo-Metadata $_.Uri.AbsoluteUri),
         (ConvertTo-Metadata $_.Type.ToString())
+        if ($headers.PSBase.Count) {
+            $metadata += " -Headers $(ConvertTo-Metadata $headers)"
+        }
+        $metadata
     }
     AtlassianPSServerData      = {
-        # Files saved by 0.2.x also pass -Headers; it is accepted and ignored.
+        # Files saved by 0.2.x pass -Headers too; ServerData drops the ones that carry credentials.
         param(
             $Id,
 
@@ -103,10 +108,11 @@ Add-MetadataConverter @{
         )
 
         [AtlassianPS.ServerData]@{
-            Id   = $Id
-            Name = $Name
-            Uri  = $Uri
-            Type = $Type
+            Id      = $Id
+            Name    = $Name
+            Uri     = $Uri
+            Type    = $Type
+            Headers = $Headers
         }
     }
 }

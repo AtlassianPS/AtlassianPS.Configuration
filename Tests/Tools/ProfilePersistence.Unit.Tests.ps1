@@ -26,7 +26,31 @@ exit 0
         $LASTEXITCODE | Should -Be 0
     }
 
-    It 'loads profiles saved with headers and saves only endpoint settings' {
+    It 'round trips custom headers through actual Configuration metadata storage' {
+        $runner = Join-Path $TestDrive 'header-roundtrip.ps1'
+        Set-Content $runner @'
+param($Manifest, $Root)
+$ErrorActionPreference = 'Stop'
+$env:ATLASSIANPS_CONFIGURATION_ROOT = $Root
+Import-Module $Manifest
+Add-AtlassianServerConfiguration -Name routed -Uri https://jira.example.com -Type Jira -Headers @{ 'X-Route' = "blue'green"; 'X-Shard' = 7 }
+Add-AtlassianServerConfiguration -Name plain -Uri https://other.example.com -Type Jira
+Remove-Module AtlassianPS.Configuration -Force
+Import-Module $Manifest
+$routed = Get-AtlassianServerConfiguration -Name routed
+if ($routed.Headers.Count -ne 2 -or $routed.Headers['x-route'] -cne "blue'green" -or $routed.Headers['X-Shard'] -cne '7') { throw 'Headers did not round trip.' }
+if ((Get-AtlassianServerConfiguration -Name plain).Headers.Count -ne 0) { throw 'A profile without headers gained some.' }
+Set-AtlassianServerConfiguration -Id $routed.Id -Uri https://moved.example.com
+Remove-Module AtlassianPS.Configuration -Force
+Import-Module $Manifest
+if ((Get-AtlassianServerConfiguration -Name routed).Headers.Count -ne 0) { throw 'Headers followed the profile to another server.' }
+'@
+        & $script:engine -NoLogo -NonInteractive -NoProfile -File $runner $script:manifest (Join-Path $TestDrive 'header-roundtrip')
+
+        $LASTEXITCODE | Should -Be 0
+    }
+
+    It 'loads profiles saved with headers and saves only endpoint settings and safe headers' {
         $runner = Join-Path $TestDrive 'profile-projection.ps1'
         Set-Content $runner @'
 param($Manifest, $Root)
@@ -37,12 +61,13 @@ Add-AtlassianServerConfiguration -Name legacy -Uri https://jira.example.com/jira
 Add-AtlassianServerConfiguration -Name other -Uri https://other.example.com -Type Jira
 # Rewrite the saved entry the way 0.2.x stored it, with its headers.
 $file = Get-ChildItem -LiteralPath $Root -File -Recurse | Select-String -Pattern "AtlassianPSServerData .*'legacy'" -List
-$content = (Get-Content -LiteralPath $file.Path -Raw) -replace "(AtlassianPSServerData [^)]*'legacy'[^)]*)", "`$1 -Headers @{ Authorization = 'header-sentinel' }"
+$content = (Get-Content -LiteralPath $file.Path -Raw) -replace "(AtlassianPSServerData [^)]*'legacy'[^)]*)", "`$1 -Headers @{ Authorization = 'header-sentinel'; 'X-Route' = 'blue' }"
 Set-Content -LiteralPath $file.Path -Value $content
 Remove-Module AtlassianPS.Configuration -Force
 Import-Module $Manifest
 $legacy = Get-AtlassianServerConfiguration -Name legacy
 if ($legacy.Uri.AbsoluteUri -ne 'https://jira.example.com/jira') { throw 'A profile saved with headers did not load.' }
+if (@($legacy.Headers.Keys) -join ',' -ne 'X-Route') { throw 'Legacy headers were not filtered.' }
 $legacy.Uri = [Uri]'https://profile-user:password-sentinel@jira.example.com/jira?token=query-sentinel#fragment'
 Set-AtlassianConfiguration -Name Message -Value (Get-AtlassianConfiguration -Name Message -ValueOnly)
 if ($legacy.Uri.UserInfo -notmatch 'password-sentinel') { throw 'Saving changed the live profile.' }
@@ -63,7 +88,8 @@ catch [System.Management.Automation.ParameterBindingException] { }
 Remove-Module AtlassianPS.Configuration -Force
 Import-Module $Manifest
 $stored = Get-AtlassianServerConfiguration -Name legacy
-if ($stored.Uri.AbsoluteUri -ne 'https://jira.example.com/jira') { throw 'Stored profile did not contain only endpoint settings.' }
+if ($stored.Uri.AbsoluteUri -ne 'https://jira.example.com/jira') { throw 'Stored profile kept URI secrets or lost its endpoint.' }
+if ($stored.Headers['X-Route'] -ne 'blue') { throw 'A safe legacy header was lost.' }
 if (@(Get-AtlassianServerConfiguration).Count -ne $before) { throw 'Valid profiles were lost.' }
 '@
         & $script:engine -NoLogo -NonInteractive -NoProfile -File $runner $script:manifest (Join-Path $TestDrive 'profile-projection')

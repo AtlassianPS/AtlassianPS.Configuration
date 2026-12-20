@@ -73,6 +73,22 @@ Describe 'AtlassianPS.ConnectionRegistry' -Tag Unit {
 
             $candidate.GetAuthorizationHeader() | Should -Be 'Bearer token'
         }
+
+        It 'owns a copy of the custom headers' {
+            $headers = @{ 'X-Route' = 'blue' }
+            $candidate = $registry.NewCandidate('work', 'https://jira.example.com', 'Anonymous', $null, $null, $null, $headers)
+            $headers['X-Route'] = 'changed'
+
+            $candidate.GetRequestHeaders('https://jira.example.com/rest')['X-Route'] | Should -Be 'blue'
+        }
+
+        It 'rejects credential headers without repeating the value' {
+            $failure = { $registry.NewCandidate('work', 'https://jira.example.com', 'Anonymous', $null, $null, $null, @{ 'X-AUTH-TOKEN' = 'sentinel' }) } |
+                Should -Throw -PassThru
+
+            $failure.Exception.InnerException | Should -BeOfType [ArgumentException]
+            $failure.Exception.Message | Should -Not -Match 'sentinel'
+        }
     }
 
     Context 'Register' {

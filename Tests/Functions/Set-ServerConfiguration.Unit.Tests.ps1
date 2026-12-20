@@ -41,6 +41,10 @@ Describe "Set-ServerConfiguration" -Tag Unit {
                 $command | Should -HaveParameter "Type" -Type [AtlassianPS.ServerType]
             }
 
+            It "has a parameter 'Headers' of type [Hashtable]" {
+                $command | Should -HaveParameter "Headers" -Type [Hashtable]
+            }
+
             It "has an alias '<alias>' for parameter '<parameter>'" -TestCases @(
                 @{ParameterName = "Uri"; AliasName = "Address" }
                 @{ParameterName = "Uri"; AliasName = "Url" }
@@ -227,6 +231,48 @@ Describe "Set-ServerConfiguration" -Tag Unit {
                 $failure = { Set-ServerConfiguration -Id 1 -Uri $Uri } | Should -Throw -PassThru
 
                 $failure.Exception.Message | Should -Not -Match 'sentinel'
+            }
+
+            It "keeps headers unless -Headers replaces or clears them" {
+                Set-ServerConfiguration -Id 1 -Headers @{ 'X-Route' = 'blue' }
+                Set-ServerConfiguration -Id 1 -Name "Renamed"
+
+                (Get-ServerConfiguration | Where-Object Id -eq 1).Headers['x-route'] | Should -Be 'blue'
+
+                Set-ServerConfiguration -Id 1 -Headers @{ 'X-Region' = 'eu' }
+
+                (Get-ServerConfiguration | Where-Object Id -eq 1).Headers.Keys | Should -Be 'X-Region'
+
+                Set-ServerConfiguration -Id 1 -Headers @{}
+
+                (Get-ServerConfiguration | Where-Object Id -eq 1).Headers.Count | Should -Be 0
+            }
+
+            It "clears headers when the server changes, unless they are supplied again" {
+                Set-ServerConfiguration -Id 1 -Headers @{ 'X-Route' = 'blue' }
+                Set-ServerConfiguration -Id 1 -Uri "https://google.com/other-path"
+
+                (Get-ServerConfiguration | Where-Object Id -eq 1).Headers['X-Route'] | Should -Be 'blue'
+
+                Set-ServerConfiguration -Id 1 -Uri "https://google.com:8443"
+
+                (Get-ServerConfiguration | Where-Object Id -eq 1).Headers.Count | Should -Be 0
+
+                Set-ServerConfiguration -Id 1 -Uri "https://atlassian.net" -Headers @{ 'X-Route' = 'green' }
+
+                (Get-ServerConfiguration | Where-Object Id -eq 1).Headers['X-Route'] | Should -Be 'green'
+            }
+
+            It "rejects credential headers without changing the entry or repeating the value" {
+                Set-ServerConfiguration -Id 1 -Headers @{ 'X-Route' = 'blue' }
+
+                $failure = { Set-ServerConfiguration -Id 1 -Uri "https://atlassian.net" -Headers @{ 'proxy-AUTHORIZATION' = 'sentinel' } } |
+                    Should -Throw -PassThru
+
+                $failure.Exception.Message | Should -Not -Match 'sentinel'
+                $entry = Get-ServerConfiguration | Where-Object Id -eq 1
+                $entry.Uri | Should -Be "https://google.com/"
+                $entry.Headers['X-Route'] | Should -Be 'blue'
             }
         }
     }
