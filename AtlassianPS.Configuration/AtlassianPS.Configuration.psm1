@@ -24,7 +24,7 @@ if (-not("AtlassianPS.ServerData" -as [Type])) {
     )
 
     if ($PSVersionTable.PSEdition -eq 'Core') {
-        $assemblyReferences += 'System.Collections', 'System.Security.Cryptography'
+        $assemblyReferences += 'System.Collections', 'System.Net.Primitives', 'System.Security.Cryptography'
     }
 
     Add-Type -Path (Join-Path $PSScriptRoot AtlassianPS.Configuration.Types.cs) -ReferencedAssemblies $assemblyReferences

@@ -15,6 +15,15 @@ Describe 'Get-ConnectionRegistry' -Tag Unit {
         $jira.Product | Should -Be 'Jira'
     }
 
+    It 'provides a fresh registry after disposal' {
+        $registry = Get-AtlassianConnectionRegistry -Product Jira
+        $registry.Dispose()
+
+        $replacement = Get-AtlassianConnectionRegistry -Product Jira
+        $replacement | Should -Not -Be $registry
+        $replacement.IsDisposed | Should -BeFalse
+    }
+
     It 'rejects an empty product' {
         { Get-AtlassianConnectionRegistry -Product '' } | Should -Throw
         { Get-AtlassianConnectionRegistry -Product ' ' } | Should -Throw

@@ -9,7 +9,7 @@
         $Product
     )
 
-    if (-not $script:ConnectionRegistries.ContainsKey($Product)) {
+    if (-not $script:ConnectionRegistries.ContainsKey($Product) -or $script:ConnectionRegistries[$Product].IsDisposed) {
         $script:ConnectionRegistries[$Product] = [AtlassianPS.ConnectionRegistry]::new($Product)
     }
 

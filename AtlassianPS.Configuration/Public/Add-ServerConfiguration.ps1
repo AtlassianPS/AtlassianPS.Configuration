@@ -5,7 +5,7 @@
     param(
         [Parameter( Mandatory, ValueFromPipeline, ValueFromPipelineByPropertyName )]
         [Alias('Url', 'Address')]
-        [ValidateScript( { $_.IsAbsoluteUri -and $_.Scheme -in 'http', 'https' -and -not ($_.UserInfo -or $_.Query -or $_.Fragment) } )]
+        [AtlassianPS.EndpointTransformation()]
         [Uri]
         $Uri,
 

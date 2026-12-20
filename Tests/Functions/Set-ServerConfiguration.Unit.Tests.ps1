@@ -213,6 +213,21 @@ Describe "Set-ServerConfiguration" -Tag Unit {
 
                 Get-ServerConfiguration | Should -HaveCount 2
             }
+
+            It "rejects '<Uri>' without repeating it" -TestCases @(
+                @{ Uri = 'https://user:sentinel@example.com' }
+                @{ Uri = 'https://example.com?token=sentinel' }
+                @{ Uri = 'https://example.com#sentinel' }
+                # PowerShell cannot convert these to [Uri] and would quote them in its own error.
+                @{ Uri = 'https://user:sentinel@' }
+                @{ Uri = 'https://user:sentinel@bad host' }
+            ) {
+                param($Uri)
+
+                $failure = { Set-ServerConfiguration -Id 1 -Uri $Uri } | Should -Throw -PassThru
+
+                $failure.Exception.Message | Should -Not -Match 'sentinel'
+            }
         }
     }
 }

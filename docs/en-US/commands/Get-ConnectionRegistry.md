@@ -30,6 +30,7 @@ They connect, list, select and disconnect with the product's own commands, such 
 
 The registry lives in the scope of this module, so each runspace and each import of AtlassianPS.Configuration has its own connections.
 Removing the module disconnects all of them.
+Disposing a registry disconnects its product's connections and the next call returns a fresh registry.
 
 ## EXAMPLES
 

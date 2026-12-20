@@ -99,6 +99,38 @@ namespace AtlassianPS
         }
     }
 
+    // Converts and validates in place of PowerShell, whose conversion errors repeat the rejected value and any secret in it.
+    [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
+    public sealed class EndpointTransformationAttribute : ArgumentTransformationAttribute
+    {
+        public override Object Transform(EngineIntrinsics engineIntrinsics, Object inputData)
+        {
+            var wrapped = inputData as PSObject;
+            var value = wrapped == null ? inputData : wrapped.BaseObject;
+            var uri = value as Uri;
+            if (value is String)
+            {
+                Uri.TryCreate((String)value, UriKind.Absolute, out uri);
+            }
+            else if (value != null && uri == null)
+            {
+                // The binder offers a whole pipeline object first; leaving it unchanged lets its Uri property bind.
+                return inputData;
+            }
+
+            try
+            {
+                ConnectionRegistry.ValidateEndpoint(uri, null);
+            }
+            catch (ArgumentException exception)
+            {
+                throw new ArgumentTransformationMetadataException(exception.Message);
+            }
+
+            return uri;
+        }
+    }
+
     public sealed class Connection : IDisposable
     {
         private readonly ConnectionRegistry registry;
@@ -265,6 +297,12 @@ namespace AtlassianPS
             credential = null;
             token = null;
 
+            if (webSession != null)
+            {
+                webSession.Headers.Clear();
+                webSession.Cookies = new System.Net.CookieContainer();
+            }
+
             var disposableSession = (webSession as object) as IDisposable;
             if (disposableSession != null)
             {
@@ -295,7 +333,6 @@ namespace AtlassianPS
     {
         private readonly List<Connection> connections = new List<Connection>();
         private Connection defaultConnection;
-        private Boolean disposed;
 
         public ConnectionRegistry(String product)
         {
@@ -308,6 +345,7 @@ namespace AtlassianPS
         }
 
         public String Product { get; private set; }
+        public Boolean IsDisposed { get; private set; }
 
         public Connection Default
         {
@@ -458,7 +496,7 @@ namespace AtlassianPS
                 connection.Dispose();
             }
 
-            disposed = true;
+            IsDisposed = true;
         }
 
         internal void Forget(Connection connection)
@@ -565,7 +603,7 @@ namespace AtlassianPS
 
         private void AssertNotDisposed()
         {
-            if (disposed)
+            if (IsDisposed)
             {
                 throw new InvalidOperationException(
                     "AtlassianPS.Configuration was removed or reimported. Connect again in this runspace.");

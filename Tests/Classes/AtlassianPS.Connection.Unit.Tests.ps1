@@ -71,6 +71,17 @@ Describe 'AtlassianPS.Connection' -Tag Unit {
         { $active.BaseUri = [Uri]'https://another.example.com' } | Should -Throw
     }
 
+    It 'clears headers and cookies even when callers retain the web session' {
+        $session = $candidate.GetWebSession()
+        $session.Headers['Authorization'] = 'Bearer sentinel'
+        $session.Cookies.SetCookies($candidate.BaseUri, 'session=sentinel')
+
+        $candidate.Dispose()
+
+        $session.Headers.Count | Should -Be 0
+        $session.Cookies.Count | Should -Be 0
+    }
+
     It 'builds the authorization header of each method' {
         $credential = [PSCredential]::new('user', (ConvertTo-SecureString 'password' -AsPlainText -Force))
         $basic = $registry.NewCandidate('basic', 'https://example.com', 'Credential', $null, $credential, $null)

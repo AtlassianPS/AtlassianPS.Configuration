@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 * Named in-memory connections for product modules, one `AtlassianPS.ConnectionRegistry` per product, returned by `Get-AtlassianConnectionRegistry`.
   Users manage connections through the product's own commands, such as `Connect-Jira`.
+  Disconnecting also clears the headers and cookies of the connection's web session.
   The first connection of a product becomes its default; the deployment type is `Cloud`, `Server` or `Data Center` for every product.
 * Verbose parameter traces use the same private redaction helper as debug traces.
 
@@ -30,6 +31,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 * The `-Session` and `-Headers` parameters of `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration`, and the `Session`, `Headers` and `Certificate` properties of `AtlassianPS.ServerData`.
   Supply authentication when connecting with the product module.
+
+### Fixed
+
+* `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration` no longer repeat a rejected URL, which may contain credentials, in their error messages.
 
 ## v0.3.0-alpha0002 - integration candidate
 

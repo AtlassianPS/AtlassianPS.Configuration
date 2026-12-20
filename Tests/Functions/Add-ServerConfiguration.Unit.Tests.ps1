@@ -244,6 +244,25 @@ Describe "Add-ServerConfiguration" -Tag Unit {
                 (Get-ServerConfiguration).Name | Should -Contain "New Server"
             }
 
+            It "rejects '<Uri>' without repeating it" -TestCases @(
+                @{ Uri = 'https://user:sentinel@example.com' }
+                @{ Uri = 'https://example.com?token=sentinel' }
+                @{ Uri = 'https://example.com#sentinel' }
+                # PowerShell cannot convert these to [Uri] and would quote them in its own error.
+                @{ Uri = 'https://user:sentinel@' }
+                @{ Uri = 'https://user:sentinel@bad host' }
+            ) {
+                param($Uri)
+
+                $failures = @(
+                    { Add-ServerConfiguration -Uri $Uri -Type Jira } | Should -Throw -PassThru
+                    { $Uri | Add-ServerConfiguration -Type Jira -ErrorAction Stop } | Should -Throw -PassThru
+                    { [PSCustomObject]@{ Uri = $Uri; Type = 'Jira' } | Add-ServerConfiguration -ErrorAction Stop } | Should -Throw -PassThru
+                )
+
+                $failures | Should -HaveCount 3
+                $failures.Exception.Message | Should -Not -Match 'sentinel'
+            }
         }
     }
 }
