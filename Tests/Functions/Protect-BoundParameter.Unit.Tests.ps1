@@ -31,6 +31,46 @@ Describe "Protect-BoundParameter" -Tag Unit {
             $parameters[$Name] | Should -Be 'sentinel-secret'
         }
 
+        It "lists header names and shows only plain Accept and Content-Type values" {
+            $headers = [Ordered]@{
+                accept          = 'application/json'
+                'CONTENT-TYPE'  = "text/plain; name='x'"
+                Authorization   = 'sentinel-authorization'
+                'X-Request-Id'  = 'sentinel-request'
+                Keys            = 'sentinel-keys'
+                Count           = 'sentinel-count'
+                'Bad Name'      = 'sentinel-name-value'
+                "X-Tail`n"      = 'sentinel-tail'
+                7               = 'sentinel-numeric-key'
+                'Content-Type ' = 'sentinel-space'
+            }
+            $wrapped = [Ordered]@{ Accept = "sentinel-line`nbreak" }
+            $object = [PSCustomObject]@{}
+            $object | Add-Member -MemberType ScriptMethod -Name ToString -Value { throw 'Unsafe string conversion' } -Force
+            $nonString = [Ordered]@{ Accept = $object; 'Content-Type' = 42 }
+
+            $sanitized = Protect-BoundParameter -BoundParameters @{ Headers = $headers }
+            $multiLine = Protect-BoundParameter -BoundParameters @{ headers = $wrapped }
+            $typed = Protect-BoundParameter -BoundParameters @{ Headers = $nonString }
+
+            $sanitized.Headers | Should -BeExactly ("@{accept='application/json'; CONTENT-TYPE='text/plain; name=''x'''; " +
+                'Authorization=[REDACTED]; X-Request-Id=[REDACTED]; Keys=[REDACTED]; Count=[REDACTED]; ' +
+                '[INVALID NAME]=[REDACTED]; [INVALID NAME]=[REDACTED]; [INVALID NAME]=[REDACTED]; [INVALID NAME]=[REDACTED]}')
+            $multiLine.headers | Should -BeExactly '@{Accept=[REDACTED]}'
+            $typed.Headers | Should -BeExactly '@{Accept=[REDACTED]; Content-Type=[REDACTED]}'
+            $headers.PSBase.Count | Should -Be 10
+            $headers.Authorization | Should -Be 'sentinel-authorization'
+            $headers['Keys'] | Should -Be 'sentinel-keys'
+        }
+
+        It "keeps <Name> fully redacted" -ForEach @(
+            @{ Name = 'Headers'; Value = 'Accept: application/json' }
+            @{ Name = 'Headers'; Value = $null }
+            @{ Name = 'ExtraHeaders'; Value = @{ Accept = 'application/json' } }
+        ) {
+            (Protect-BoundParameter -BoundParameters @{ $Name = $Value })[$Name] | Should -Be '[REDACTED]'
+        }
+
         It "returns an ordered copy and preserves safe scalar types" {
             $parameters = [Ordered]@{
                 Key     = 'TEST-1'

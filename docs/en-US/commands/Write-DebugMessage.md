@@ -35,6 +35,8 @@ Message formatting follows the configured message style settings (`Breadcrumbs`,
 
 Use `-BoundParameters` to trace command inputs before converting them to text.
 Authentication values, headers and request bodies are redacted.
+A `-Headers` dictionary shows its valid header names; only `Accept` and `Content-Type` show their values, and only when those are single-line printable ASCII strings.
+Each parameter is written on its own line, so the console width does not cut it.
 URI values omit user information, queries and fragments.
 Complex objects are represented by their type name.
 The input dictionary is unchanged.

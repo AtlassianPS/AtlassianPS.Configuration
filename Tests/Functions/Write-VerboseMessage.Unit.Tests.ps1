@@ -126,6 +126,20 @@ Describe "Write-VerboseMessage" -Tag Unit {
                 $password.Length | Should -Be 1
             }
 
+            It "writes every header name on the verbose stream without other header values" {
+                $headers = [Ordered]@{ 'Content-Type' = 'application/json'; Cookie = 'sentinel-cookie' }
+                1..20 | ForEach-Object { $headers["X-Routing-Header-With-A-Long-Name-$_"] = "sentinel-$_" }
+
+                $records = Write-VerboseMessage -BoundParameters @{ Headers = $headers } -Verbose 4>&1
+                $message = ($records | ForEach-Object Message) -join "`n"
+
+                $records | Should -BeOfType [System.Management.Automation.VerboseRecord]
+                $message | Should -Match "(?m)^\s*Headers: @\{Content-Type='application/json'; Cookie=\[REDACTED\]; "
+                foreach ($name in $headers.Keys) { $message | Should -Match "[{ ]$name[=']" }
+                $message | Should -Not -Match 'sentinel-'
+                $headers.PSBase.Count | Should -Be 22
+            }
+
             It "keeps positional message and cmdlet arguments compatible" {
                 function Invoke-PositionalVerboseMessage {
                     [CmdletBinding()]

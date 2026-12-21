@@ -111,6 +111,20 @@ Describe "Write-DebugMessage" -Tag Unit {
                 $parameters.Uri.UserInfo | Should -Be 'sentinel-user:sentinel-password'
             }
 
+            It "writes every header name on the debug stream without other header values" {
+                $headers = [Ordered]@{ Accept = 'application/json'; Authorization = 'sentinel-authorization' }
+                1..20 | ForEach-Object { $headers["X-Routing-Header-With-A-Long-Name-$_"] = "sentinel-$_" }
+
+                $records = Write-DebugMessage -BoundParameters @{ Headers = $headers } -Debug 5>&1
+                $message = ($records | ForEach-Object Message) -join "`n"
+
+                $records | Should -BeOfType [System.Management.Automation.DebugRecord]
+                $message | Should -Match "(?m)^\s*Headers: @\{Accept='application/json'; Authorization=\[REDACTED\]; "
+                foreach ($name in $headers.Keys) { $message | Should -Match "[{ ]$name[=']" }
+                $message | Should -Not -Match 'sentinel-'
+                $headers.PSBase.Count | Should -Be 22
+            }
+
             It "writes debug output and preserves debug preference" {
                 $originalPreference = $DebugPreference
                 $DebugPreference = 'Continue'

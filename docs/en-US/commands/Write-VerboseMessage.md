@@ -35,7 +35,7 @@ Use this helper instead of shadowing PowerShell's built-in `Write-Verbose` comma
 An explicit `-Verbose:$false` suppresses output even when the caller enables verbose.
 
 Use `-BoundParameters` to trace command inputs before converting them to text.
-Authentication values, headers and request bodies are redacted with the same rules as `Write-AtlassianDebugMessage`.
+Authentication values, headers and request bodies are redacted, and parameters are written, with the same rules as `Write-AtlassianDebugMessage`.
 URI values omit user information, queries and fragments.
 Complex objects are represented by their type name.
 The input dictionary is unchanged.
