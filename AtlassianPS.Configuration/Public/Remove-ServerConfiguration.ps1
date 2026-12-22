@@ -64,9 +64,15 @@
     end {
         if ($configurationChanged) {
             Write-DebugMessage "Persisting ServerList"
+            # The try makes every export error terminating, so a failed save never publishes the staged list.
+            try {
+                Save-Configuration -ServerList $serverList
+            }
+            catch {
+                ThrowError -ErrorRecord $_
+            }
             $script:Configuration.Remove("ServerList")
             $script:Configuration.Add("ServerList", $serverList)
-            Save-Configuration
         }
 
         Write-Verbose "Function ended"

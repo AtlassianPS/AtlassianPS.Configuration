@@ -10,16 +10,29 @@
         Live server objects keep their original URIs.
         Export failures terminate the operation.
 
+    .PARAMETER ServerList
+        Server profiles to save in place of the live ServerList.
+        Callers publish the list only after the save succeeds, so a failed save leaves the live configuration unchanged.
+
     .EXAMPLE
         Save-Configuration
 
         Persists the current settings without secrets embedded in server URIs.
 
+    .EXAMPLE
+        Save-Configuration -ServerList $stagedServers
+
+        Persists the current settings with the staged server profiles.
+
     .OUTPUTS
         None.
     #>
     [CmdletBinding()]
-    param()
+    param(
+        [AllowEmptyCollection()]
+        [AtlassianPS.ServerData[]]
+        $ServerList
+    )
 
     begin {
         Write-Verbose "Function started"
@@ -31,8 +44,11 @@
         foreach ($key in $configuration.Keys) {
             $export[$key] = $configuration[$key]
         }
+        if ($PSBoundParameters.ContainsKey('ServerList')) {
+            $export["ServerList"] = $ServerList
+        }
 
-        $serverList = [System.Collections.Generic.List[AtlassianPS.ServerData]]::new()
+        $savedServers = [System.Collections.Generic.List[AtlassianPS.ServerData]]::new()
         foreach ($server in @($export["ServerList"])) {
             if (-not $server) { continue }
 
@@ -49,9 +65,9 @@
                 Type    = $server.Type
                 Headers = $server.Headers
             }
-            $serverList.Add($profile)
+            $savedServers.Add($profile)
         }
-        $export["ServerList"] = $serverList
+        $export["ServerList"] = $savedServers
 
         ExportConfiguration -InputObject $export -ErrorAction Stop 3>$null
 

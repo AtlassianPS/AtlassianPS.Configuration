@@ -70,6 +70,28 @@ Describe "Save-Configuration" -Tag Unit {
                 ($after["ServerList"] | Select-Object -First 1) | Should -BeOfType [AtlassianPS.ServerData]
                 $after["ServerList"] | Should -HaveCount 2
             }
+
+            It "exports a staged ServerList in place of the live one" {
+                $staged = [AtlassianPS.ServerData]@{
+                    Id   = 3
+                    Name = "Staged"
+                    Uri  = "https://user:secret@atlassianps.org/?q=1"
+                    Type = "Jira"
+                }
+
+                $after = Save-Configuration -ServerList $staged
+
+                $after["Foo"] | Should -Be "lorem ipsum"
+                $after["ServerList"] | Should -HaveCount 1
+                $after["ServerList"][0].Name | Should -Be "Staged"
+                $after["ServerList"][0].Uri | Should -Be "https://atlassianps.org/"
+            }
+
+            It "exports an empty staged ServerList" {
+                $after = Save-Configuration -ServerList ([System.Collections.Generic.List[AtlassianPS.ServerData]]::new())
+
+                $after["ServerList"] | Should -BeNullOrEmpty
+            }
         }
     }
 }

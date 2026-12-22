@@ -83,13 +83,19 @@ Add-MetadataConverter @{
         [AtlassianPS.MessageStyle]$PSBoundParameters
     }
     [AtlassianPS.ServerData]   = {
-        $headers = $_.Headers
         $metadata = "AtlassianPSServerData -Id {0} -Name {1} -Uri {2} -Type {3}" -f $_.Id,
         (ConvertTo-Metadata $_.Name),
         (ConvertTo-Metadata $_.Uri.AbsoluteUri),
         (ConvertTo-Metadata $_.Type.ToString())
-        if ($headers.PSBase.Count) {
-            $metadata += " -Headers $(ConvertTo-Metadata $headers)"
+        # ConvertTo-Metadata on the whole table reads .Keys, which a header named Keys shadows,
+        # writes names without escaping apostrophes, and leaves numeric names unquoted, so they load as numbers.
+        $headers = @(
+            $_.Headers.GetEnumerator() | Sort-Object Key | ForEach-Object {
+                "{0} = {1}" -f (ConvertTo-Metadata ([String]$_.Key)), (ConvertTo-Metadata ([String]$_.Value))
+            }
+        )
+        if ($headers.Count) {
+            $metadata += " -Headers @{ $($headers -join '; ') }"
         }
         $metadata
     }
@@ -106,6 +112,17 @@ Add-MetadataConverter @{
 
             $Headers
         )
+
+        # Older versions saved URIs with user information, queries and fragments; drop them before anything shows the profile.
+        $endpoint = $null
+        if ([Uri]::TryCreate($Uri, [UriKind]::Absolute, [ref]$endpoint)) {
+            $profileUri = [UriBuilder]::new($endpoint)
+            $profileUri.UserName = ''
+            $profileUri.Password = ''
+            $profileUri.Query = ''
+            $profileUri.Fragment = ''
+            $Uri = $profileUri.Uri
+        }
 
         [AtlassianPS.ServerData]@{
             Id      = $Id

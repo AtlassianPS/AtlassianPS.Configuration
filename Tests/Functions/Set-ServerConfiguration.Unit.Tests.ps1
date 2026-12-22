@@ -149,6 +149,34 @@ Describe "Set-ServerConfiguration" -Tag Unit {
 
                 (Get-ServerConfiguration | Where-Object Id -eq 1).Name | Should -Be "Google"
             }
+
+            It "keeps the live entry when the save fails and updates it on retry" {
+                $entry = Get-ServerConfiguration | Where-Object Id -eq 1
+                $entry.Headers = @{ 'X-Route' = 'blue' }
+                Mock Save-Configuration -ModuleName "AtlassianPS.Configuration" { throw "Export failed" }
+
+                { Set-ServerConfiguration -Id 1 -Name "New Server" -Uri "https://atlassian.net" } | Should -Throw "Export failed"
+
+                $entry.Name | Should -Be "Google"
+                $entry.Uri | Should -Be "https://google.com/"
+                $entry.Headers['X-Route'] | Should -Be 'blue'
+
+                Mock Save-Configuration -ModuleName "AtlassianPS.Configuration" {}
+
+                Set-ServerConfiguration -Id 1 -Name "New Server" -Uri "https://atlassian.net"
+
+                $entry.Name | Should -Be "New Server"
+                $entry.Uri | Should -Be "https://atlassian.net/"
+                $entry.Headers.Count | Should -Be 0
+            }
+
+            It "saves the staged changes" {
+                Set-ServerConfiguration -Id 1 -Name "New Server"
+
+                Should -Invoke "Save-Configuration" -ModuleName "AtlassianPS.Configuration" -Exactly -Times 1 -Scope It -ParameterFilter {
+                    ($ServerList | Where-Object Id -eq 1).Name -eq "New Server"
+                }
+            }
         }
 
         Context "Parameter checking" {

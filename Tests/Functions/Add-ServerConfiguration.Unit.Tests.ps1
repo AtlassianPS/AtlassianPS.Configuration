@@ -183,6 +183,24 @@ Describe "Add-ServerConfiguration" -Tag Unit {
 
                 Get-ServerConfiguration | Should -HaveCount 2
             }
+
+            It "keeps the live list when the save fails and adds the server on retry" {
+                $liveList = $script:Configuration["ServerList"]
+                Mock Save-Configuration -ModuleName "AtlassianPS.Configuration" { throw "Export failed" }
+
+                { Add-ServerConfiguration -Name "New Server" -Uri "https://atlassianps.org" -Type Jira } | Should -Throw "Export failed"
+
+                [Object]::ReferenceEquals($script:Configuration["ServerList"], $liveList) | Should -BeTrue
+                Get-ServerConfiguration | Should -HaveCount 2
+                (Get-ServerConfiguration).Name | Should -Not -Contain "New Server"
+
+                Mock Save-Configuration -ModuleName "AtlassianPS.Configuration" {}
+
+                Add-ServerConfiguration -Name "New Server" -Uri "https://atlassianps.org" -Type Jira
+
+                Get-ServerConfiguration | Should -HaveCount 3
+                (Get-ServerConfiguration | Where-Object Name -eq "New Server").Id | Should -Be 3
+            }
         }
 
         Context "Parameter checking" {

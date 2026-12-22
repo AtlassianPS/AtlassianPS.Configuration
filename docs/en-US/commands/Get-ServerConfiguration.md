@@ -35,7 +35,9 @@ Get-AtlassianServerConfiguration [-Name] <String[]> [<CommonParameters>]
 
 ## DESCRIPTION
 
-Retrieve the stored servers.
+Retrieve the saved server profiles.
+When loading older profiles, Configuration removes embedded credentials, query strings and fragments from the displayed URI.
+The next successful save also removes them from the configuration file.
 
 ## EXAMPLES
 

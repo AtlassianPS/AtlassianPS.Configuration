@@ -33,12 +33,18 @@ param($Manifest, $Root)
 $ErrorActionPreference = 'Stop'
 $env:ATLASSIANPS_CONFIGURATION_ROOT = $Root
 Import-Module $Manifest
-Add-AtlassianServerConfiguration -Name routed -Uri https://jira.example.com -Type Jira -Headers @{ 'X-Route' = "blue'green"; 'X-Shard' = 7 }
+$headers = @{ 'X-Route' = "blue'green"; 'X-Shard' = 7; Keys = 'k'; Values = 'v'; Count = 'c'; "X-O'Brien" = 'o'; '42' = 'n' }
+Add-AtlassianServerConfiguration -Name routed -Uri https://jira.example.com -Type Jira -Headers $headers
 Add-AtlassianServerConfiguration -Name plain -Uri https://other.example.com -Type Jira
 Remove-Module AtlassianPS.Configuration -Force
 Import-Module $Manifest
 $routed = Get-AtlassianServerConfiguration -Name routed
-if ($routed.Headers.Count -ne 2 -or $routed.Headers['x-route'] -cne "blue'green" -or $routed.Headers['X-Shard'] -cne '7') { throw 'Headers did not round trip.' }
+# Headers named Keys, Values and Count shadow those members, so the checks go through PSBase and GetEnumerator.
+if (-not $routed -or $routed.Headers.PSBase.Count -ne $headers.PSBase.Count) { throw 'Headers did not round trip.' }
+foreach ($header in $headers.GetEnumerator()) {
+    if ($routed.Headers[$header.Key] -cne [String]$header.Value) { throw "Header $($header.Key) did not round trip." }
+}
+if (@($routed.Headers.GetEnumerator() | Where-Object { $_.Key -isnot [String] })) { throw 'A header name lost its string type.' }
 if ((Get-AtlassianServerConfiguration -Name plain).Headers.Count -ne 0) { throw 'A profile without headers gained some.' }
 Set-AtlassianServerConfiguration -Id $routed.Id -Uri https://moved.example.com
 Remove-Module AtlassianPS.Configuration -Force
@@ -93,6 +99,33 @@ if ($stored.Headers['X-Route'] -ne 'blue') { throw 'A safe legacy header was los
 if (@(Get-AtlassianServerConfiguration).Count -ne $before) { throw 'Valid profiles were lost.' }
 '@
         & $script:engine -NoLogo -NonInteractive -NoProfile -File $runner $script:manifest (Join-Path $TestDrive 'profile-projection')
+
+        $LASTEXITCODE | Should -Be 0
+    }
+
+    It 'loads profiles saved with URI secrets without them' {
+        $runner = Join-Path $TestDrive 'legacy-uri.ps1'
+        Set-Content $runner @'
+param($Manifest, $Root)
+$ErrorActionPreference = 'Stop'
+$env:ATLASSIANPS_CONFIGURATION_ROOT = $Root
+Import-Module $Manifest
+Add-AtlassianServerConfiguration -Name legacy -Uri https://jira.example.com:8443/jira -Type Jira -Headers @{ 'X-Route' = 'blue' }
+$saved = Get-AtlassianServerConfiguration -Name legacy
+# Rewrite the saved URI the way earlier versions stored it.
+$file = Get-ChildItem -LiteralPath $Root -File -Recurse | Select-String -Pattern 'https://jira.example.com:8443/jira' -SimpleMatch -List
+$content = (Get-Content -LiteralPath $file.Path -Raw).Replace(
+    'https://jira.example.com:8443/jira',
+    'https://profile-user:password-sentinel@jira.example.com:8443/jira?token=query-sentinel#fragment-sentinel')
+Set-Content -LiteralPath $file.Path -Value $content
+Remove-Module AtlassianPS.Configuration -Force
+Import-Module $Manifest
+$legacy = Get-AtlassianServerConfiguration -Name legacy
+if ($legacy.Uri.AbsoluteUri -cne 'https://jira.example.com:8443/jira') { throw 'Loaded URI kept secrets or lost its endpoint.' }
+if ($legacy.Id -ne $saved.Id -or $legacy.Type -ne 'Jira' -or $legacy.Headers['X-Route'] -cne 'blue') { throw 'Loading lost profile fields.' }
+if ((Get-AtlassianServerConfiguration | Out-String) -match 'sentinel') { throw 'Displayed profiles show URI secrets.' }
+'@
+        & $script:engine -NoLogo -NonInteractive -NoProfile -File $runner $script:manifest (Join-Path $TestDrive 'legacy-uri')
 
         $LASTEXITCODE | Should -Be 0
     }
