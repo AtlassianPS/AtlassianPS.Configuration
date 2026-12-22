@@ -32,6 +32,7 @@ Write-AtlassianVerboseMessage -BoundParameters <IDictionary> [-Cmdlet <PSCmdlet>
 Writes verbose output using the configured message style settings (`Breadcrumbs`, `Indent`, `FunctionName`, and `TimeStamp`).
 
 Use this helper instead of shadowing PowerShell's built-in `Write-Verbose` command.
+Output follows the caller's verbose preference, including a caller's `-Verbose` or `-Verbose:$false`, also when the caller is in another module.
 An explicit `-Verbose:$false` suppresses output even when the caller enables verbose.
 
 Use `-BoundParameters` to trace command inputs before converting them to text.
@@ -113,7 +114,7 @@ Accept wildcard characters: False
 ### -Cmdlet
 
 Optional cmdlet context used for function-name formatting.
-Defaults to the caller's `$PSCmdlet` when called from an advanced function.
+Defaults to the caller's `$PSCmdlet` when called from an advanced function in this module; callers in other modules pass `-Cmdlet $PSCmdlet`.
 In the Message parameter set, this is the second positional argument.
 
 ```yaml

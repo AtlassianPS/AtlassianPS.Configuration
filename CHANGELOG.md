@@ -25,7 +25,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   `-Headers` of `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration` rejects headers that carry or may carry credentials, such as `Authorization`, `Cookie` or `X-API-Key`, headers the HTTP client manages, such as `Host` or `Content-Length`, and malformed names or values.
   Profiles saved with such headers still load without them.
 * `Set-AtlassianServerConfiguration -Headers` replaces the headers, `@{}` removes them, and changing the scheme, host or port of `-Uri` without `-Headers` removes them.
-* `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration` accept only HTTP(S) endpoints without user information, query strings and fragments, and saving strips them from existing profiles.
+* `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration` accept only HTTP(S) endpoints without user information, query strings and fragments.
+  Configuration strips those parts from legacy profiles on load and updates the file on the next save.
 * The server profile table shows the `Id` that `Set-AtlassianServerConfiguration` needs.
 * Debug parameter traces redact authentication and request payloads; breadcrumbs follow calls across modules.
 * Explicit `-Verbose:$false` suppresses output in verbose-enabled callers and skips parameter formatting.
@@ -41,6 +42,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
+* Server profiles preserve header names such as `Keys`, numeric strings and names containing apostrophes across sessions.
+* Failed profile saves leave the active server list unchanged so you can retry the operation.
+* Debug and verbose messages honor the calling command's switches across module boundaries.
+  `Write-AtlassianDebugMessage` accepts its caller's `$PSCmdlet` as the second positional argument.
 * `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration` no longer repeat a rejected URL, which may contain credentials, in their error messages.
 
 ## v0.3.0-alpha0002 - integration candidate

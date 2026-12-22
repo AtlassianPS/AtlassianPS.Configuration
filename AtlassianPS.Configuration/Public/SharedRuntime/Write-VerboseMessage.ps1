@@ -26,13 +26,14 @@
 
     begin {
         Import-MqcnAlias -Alias "WriteVerbose" -Command "Microsoft.PowerShell.Utility\Write-Verbose"
+        if (-not $PSBoundParameters.ContainsKey('Verbose')) {
+            # Preference variables do not cross module boundaries, so a caller's -Verbose would not reach this scope.
+            # GetVariableValue reads them from the caller's scope, as compiled cmdlets do.
+            $VerbosePreference = $PSCmdlet.GetVariableValue('VerbosePreference', $VerbosePreference)
+        }
     }
 
     process {
-        if (-not $PSBoundParameters.ContainsKey('Verbose') -and $Cmdlet.MyInvocation.BoundParameters['Verbose']) {
-            $VerbosePreference = 'Continue'
-        }
-
         if ($VerbosePreference -in 'SilentlyContinue', 'Ignore') { return }
 
         if ($PSCmdlet.ParameterSetName -eq 'BoundParameters') {

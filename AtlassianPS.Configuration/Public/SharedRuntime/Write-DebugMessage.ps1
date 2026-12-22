@@ -14,7 +14,8 @@
         [Switch]
         $BreakPoint,
 
-        [Parameter()]
+        [Parameter( Position = 1, ParameterSetName = 'Message' )]
+        [Parameter( ParameterSetName = 'BoundParameters' )]
         [ValidateNotNullOrEmpty()]
         [System.Management.Automation.PSCmdlet]
         $Cmdlet = $(
@@ -30,16 +31,17 @@
     begin {
         Import-MqcnAlias -Alias "WriteDebug" -Command "Microsoft.PowerShell.Utility\Write-Debug"
         $oldDebugPreference = $DebugPreference
+        if (-not $PSBoundParameters.ContainsKey('Debug')) {
+            # Preference variables do not cross module boundaries, so a caller's -Debug would not reach this scope.
+            # GetVariableValue reads them from the caller's scope, as compiled cmdlets do.
+            $DebugPreference = $PSCmdlet.GetVariableValue('DebugPreference', $DebugPreference)
+        }
         if (-not $BreakPoint -and $DebugPreference -ne 'SilentlyContinue') {
             $DebugPreference = 'Continue'
         }
     }
 
     process {
-        if (-not $PSBoundParameters.ContainsKey('Debug') -and -not $BreakPoint -and $Cmdlet.MyInvocation.BoundParameters['Debug']) {
-            $DebugPreference = 'Continue'
-        }
-
         if ($DebugPreference -eq 'SilentlyContinue') { return }
 
         if ($PSCmdlet.ParameterSetName -eq 'BoundParameters') {

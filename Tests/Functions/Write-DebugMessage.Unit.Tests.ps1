@@ -24,6 +24,39 @@ Describe "Write-DebugMessage" -Tag Unit {
         Invoke-ExternalDebugMessage -Debug -Suppress 5>&1 | Should -BeNullOrEmpty
     }
 
+    Context "external caller without -Cmdlet" {
+        BeforeAll {
+            function Invoke-ExternalPlainDebugMessage {
+                [CmdletBinding()]
+                param([Switch] $BreakPoint)
+
+                Write-AtlassianDebugMessage 'plain-message' -BreakPoint:$BreakPoint
+            }
+        }
+
+        It "writes when the caller has -Debug" {
+            (Invoke-ExternalPlainDebugMessage -Debug 5>&1 | Out-String) | Should -Match 'plain-message'
+        }
+
+        It "stays silent without -Debug" {
+            Invoke-ExternalPlainDebugMessage 5>&1 | Should -BeNullOrEmpty
+        }
+
+        It "honors the caller's -Debug:`$false over a debug-enabled session" {
+            $DebugPreference = 'Continue'
+
+            Invoke-ExternalPlainDebugMessage -Debug:$false 5>&1 | Should -BeNullOrEmpty
+        }
+
+        It "keeps the caller's debug preference for a breakpoint" {
+            # Without -BreakPoint the writer would lower Stop to Continue; Stop proves the preference passed through.
+            $DebugPreference = 'Stop'
+
+            { Invoke-ExternalPlainDebugMessage 5>$null } | Should -Not -Throw
+            { Invoke-ExternalPlainDebugMessage -BreakPoint 5>$null } | Should -Throw
+        }
+    }
+
     InModuleScope "AtlassianPS.Configuration" {
         #region Mocking
         #endregion Mocking
@@ -61,6 +94,19 @@ Describe "Write-DebugMessage" -Tag Unit {
 
                 Should -Invoke Protect-BoundParameter -Times 0 -Exactly
                 Should -Invoke Format-MessageStyle -Times 0 -Exactly
+            }
+
+            It "keeps positional message and cmdlet arguments compatible" {
+                function Invoke-PositionalDebugMessage {
+                    [CmdletBinding()]
+                    param()
+
+                    Write-DebugMessage 'positional-message' $PSCmdlet
+                }
+
+                $output = Invoke-PositionalDebugMessage -Debug 5>&1 | Out-String
+
+                $output | Should -Match 'positional-message'
             }
 
             It "accepts pipeline messages without sanitizing arbitrary text" {

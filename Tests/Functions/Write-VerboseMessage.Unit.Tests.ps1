@@ -24,6 +24,46 @@ Describe "Write-VerboseMessage" -Tag Unit {
         Invoke-ExternalVerboseMessage -Verbose -Suppress 4>&1 | Should -BeNullOrEmpty
     }
 
+    Context "external caller without -Cmdlet" {
+        BeforeAll {
+            function Invoke-ExternalPlainVerboseMessage {
+                [CmdletBinding()]
+                param()
+
+                Write-AtlassianVerboseMessage 'plain-message'
+            }
+
+            function Invoke-ExternalVerboseHelper {
+                Write-AtlassianVerboseMessage 'helper-message'
+            }
+
+            function Invoke-ExternalVerboseThroughHelper {
+                [CmdletBinding()]
+                param()
+
+                Invoke-ExternalVerboseHelper
+            }
+        }
+
+        It "writes when the caller has -Verbose" {
+            (Invoke-ExternalPlainVerboseMessage -Verbose 4>&1 | Out-String) | Should -Match 'plain-message'
+        }
+
+        It "writes from a plain helper of a caller with -Verbose" {
+            (Invoke-ExternalVerboseThroughHelper -Verbose 4>&1 | Out-String) | Should -Match 'helper-message'
+        }
+
+        It "stays silent without -Verbose" {
+            Invoke-ExternalPlainVerboseMessage 4>&1 | Should -BeNullOrEmpty
+        }
+
+        It "honors the caller's -Verbose:`$false over a verbose-enabled session" {
+            $VerbosePreference = 'Continue'
+
+            Invoke-ExternalPlainVerboseMessage -Verbose:$false 4>&1 | Should -BeNullOrEmpty
+        }
+    }
+
     InModuleScope "AtlassianPS.Configuration" {
         Context "Sanity checking" {
             BeforeAll {

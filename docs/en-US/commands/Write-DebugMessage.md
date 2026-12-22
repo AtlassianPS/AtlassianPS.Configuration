@@ -18,7 +18,7 @@ Writes a debug message while preserving the current debug preference.
 ### Message (Default)
 
 ```powershell
-Write-AtlassianDebugMessage [[-Message] <string>] [-BreakPoint] [-Cmdlet <PSCmdlet>] [<CommonParameters>]
+Write-AtlassianDebugMessage [[-Message] <string>] [[-Cmdlet] <PSCmdlet>] [-BreakPoint] [<CommonParameters>]
 ```
 
 ### BoundParameters
@@ -30,6 +30,7 @@ Write-AtlassianDebugMessage -BoundParameters <IDictionary> [-BreakPoint] [-Cmdle
 ## DESCRIPTION
 
 Writes debug output and restores the original `$DebugPreference` value after processing.
+Output follows the caller's debug preference, including a caller's `-Debug` or `-Debug:$false`, also when the caller is in another module.
 
 Message formatting follows the configured message style settings (`Breadcrumbs`, `Indent`, `FunctionName`, and `TimeStamp`).
 
@@ -115,7 +116,7 @@ Accept wildcard characters: False
 
 ### -BreakPoint
 
-When set, preserves the current debug preference behavior instead of forcing `Continue`.
+When set, keeps the caller's debug preference, so `Inquire` prompts, instead of lowering it to `Continue`.
 
 ```yaml
 Type: SwitchParameter
@@ -131,7 +132,9 @@ Accept wildcard characters: False
 
 ### -Cmdlet
 
-Optional cmdlet context used by legacy callers.
+Optional cmdlet context used for function-name formatting.
+Defaults to the caller's `$PSCmdlet` when called from an advanced function in this module; callers in other modules pass `-Cmdlet $PSCmdlet`.
+In the Message parameter set, this is the second positional argument.
 
 ```yaml
 Type: PSCmdlet
@@ -139,8 +142,8 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: Named
-Default value: $PSCmdlet
+Position: 1
+Default value: Caller $PSCmdlet
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
