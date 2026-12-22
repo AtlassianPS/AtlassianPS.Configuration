@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 326" role="img" aria-labelledby="title description">
+  <title id="title">Where do headers and credentials go?</title>
+  <desc id="description">Cloud site discovery gets saved routing headers. Only the API gateway receives the Cloud credentials. A direct Data Center request carries both the routing headers and the personal access token.</desc>
+  <rect width="640" height="326" rx="16" fill="#f3f6fb"/>
+  <g font-family="Arial, sans-serif" fill="#172b4d">
+    <g font-size="20" font-weight="bold">
+      <text x="22" y="35">Jira Cloud · -ApiToken</text>
+      <text x="22" y="231">Data Center · -PersonalAccessToken</text>
+    </g>
+    <g fill="#fff">
+      <rect x="20" y="52" width="600" height="60" rx="10"/>
+      <rect x="20" y="120" width="600" height="60" rx="10"/>
+      <rect x="20" y="247" width="600" height="60" rx="10"/>
+    </g>
+    <g font-size="17" font-weight="bold" text-anchor="middle">
+      <rect x="32" y="64" width="164" height="36" rx="8" fill="#deebff"/>
+      <rect x="32" y="132" width="164" height="36" rx="8" fill="#fff1d2"/>
+      <rect x="32" y="259" width="164" height="36" rx="8" fill="#deebff"/>
+      <rect x="224" y="259" width="124" height="36" rx="8" fill="#fff1d2"/>
+      <text x="114" y="88" fill="#0747a6">Saved headers</text>
+      <text x="114" y="156" fill="#834500">Email + API token</text>
+      <text x="114" y="283" fill="#0747a6">Saved headers</text>
+      <text x="210" y="283">+</text>
+      <text x="286" y="283" fill="#834500">PAT</text>
+    </g>
+    <path d="M211 82h169m-7-7 7 7-7 7M211 150h169m-7-7 7 7-7 7M358 277h22m-7-7 7 7-7 7" fill="none" stroke="#526783" stroke-width="2.5"/>
+    <g font-size="18">
+      <text x="398" y="88">1. Site discovery</text>
+      <text x="398" y="156">2. api.atlassian.com</text>
+      <text x="398" y="283">Your Jira site</text>
+    </g>
+  </g>
+</svg>

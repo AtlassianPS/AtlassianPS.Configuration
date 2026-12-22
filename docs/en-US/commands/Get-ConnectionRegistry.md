@@ -102,8 +102,10 @@ For more information, see about_CommonParameters
 
 ## NOTES
 
-The registry and connection methods are described in [about_AtlassianPS_Authentication](../../about/authentication.html).
+The registry and connection methods are described in [about_AtlassianPS_ConnectionRegistry](../../about/connection-registry.html).
 
 ## RELATED LINKS
+
+[about_AtlassianPS_ConnectionRegistry](../../about/connection-registry.html)
 
 [about_AtlassianPS_Authentication](../../about/authentication.html)

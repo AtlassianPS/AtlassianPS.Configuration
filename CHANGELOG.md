@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   The first connection of a product becomes its default; the deployment type is `Cloud`, `Server` or `Data Center` for every product.
   A connection made with a profile's custom headers returns them from `GetRequestHeaders()` only for requests to the scheme, host and port of the profile's endpoint.
 * Verbose parameter traces use the same private redaction helper as debug traces.
+* `about_AtlassianPS_Authentication` walks users through signing in, passing secrets, saving profiles, choosing a connection and routing headers, with diagrams.
+* `about_AtlassianPS_ConnectionRegistry` describes the registry and connection members for authors of product modules.
 
 ### Changed
 

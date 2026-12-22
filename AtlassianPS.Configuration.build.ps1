@@ -388,6 +388,8 @@ Task GenerateExternalHelp -Inputs {
                 $content = [System.IO.File]::ReadAllText($_.FullName)
                 # Tolerate files where the closing `---` is the final line (no trailing newline).
                 $content = $content -replace '\A---\r?\n[\s\S]*?\r?\n---\r?\n?', ''
+                # GitHub and Jekyll render standalone diagrams. Console help uses the surrounding explanation.
+                $content = $content -replace '(?m)^!\[[^\r\n]*\]\(diagrams/[^)\r\n]+\.svg\)\r?\n(\r?\n)?', ''
                 [System.IO.File]::WriteAllText((Join-Path $outputPath $helpTxtName), $content, $utf8Bom)
             }
         }
