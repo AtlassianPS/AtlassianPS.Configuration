@@ -37,10 +37,6 @@ Describe "Add-ServerConfiguration" -Tag Unit {
                 $command | Should -HaveParameter "Type" -Mandatory -Type [AtlassianPS.ServerType]
             }
 
-            It "has a parameter 'Session' of type [Microsoft.PowerShell.Commands.WebRequestSession]" {
-                $command | Should -HaveParameter "Session" -Type [Microsoft.PowerShell.Commands.WebRequestSession]
-            }
-
             It "has a parameter 'Headers' of type [Hashtable]" {
                 $command | Should -HaveParameter "Headers" -Type [Hashtable]
             }
@@ -71,11 +67,10 @@ Describe "Add-ServerConfiguration" -Tag Unit {
                             Type = "Jira"
                         }
                         [AtlassianPS.ServerData]@{
-                            Id      = 2
-                            Name    = "Google with Session"
-                            Uri     = "https://google.com"
-                            Type    = "Jira"
-                            Session = (New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession)
+                            Id   = 2
+                            Name = "Google with Session"
+                            Uri  = "https://google.com"
+                            Type = "Jira"
                         }
                     )
                 }
@@ -188,6 +183,24 @@ Describe "Add-ServerConfiguration" -Tag Unit {
 
                 Get-ServerConfiguration | Should -HaveCount 2
             }
+
+            It "keeps the live list when the save fails and adds the server on retry" {
+                $liveList = $script:Configuration["ServerList"]
+                Mock Save-Configuration -ModuleName "AtlassianPS.Configuration" { throw "Export failed" }
+
+                { Add-ServerConfiguration -Name "New Server" -Uri "https://atlassianps.org" -Type Jira } | Should -Throw "Export failed"
+
+                [Object]::ReferenceEquals($script:Configuration["ServerList"], $liveList) | Should -BeTrue
+                Get-ServerConfiguration | Should -HaveCount 2
+                (Get-ServerConfiguration).Name | Should -Not -Contain "New Server"
+
+                Mock Save-Configuration -ModuleName "AtlassianPS.Configuration" {}
+
+                Add-ServerConfiguration -Name "New Server" -Uri "https://atlassianps.org" -Type Jira
+
+                Get-ServerConfiguration | Should -HaveCount 3
+                (Get-ServerConfiguration | Where-Object Name -eq "New Server").Id | Should -Be 3
+            }
         }
 
         Context "Parameter checking" {
@@ -205,11 +218,10 @@ Describe "Add-ServerConfiguration" -Tag Unit {
                             Type = "Jira"
                         }
                         [AtlassianPS.ServerData]@{
-                            Id      = 2
-                            Name    = "Google with Session"
-                            Uri     = "https://google.com"
-                            Type    = "Jira"
-                            Session = (New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession)
+                            Id   = 2
+                            Name = "Google with Session"
+                            Uri  = "https://google.com"
+                            Type = "Jira"
                         }
                     )
                 }
@@ -239,6 +251,7 @@ Describe "Add-ServerConfiguration" -Tag Unit {
                 { Add-ServerConfiguration -Name "Github" -Uri "https://atlassianps.org" -Type Github } | Should -Throw
 
                 { Add-ServerConfiguration -Name "Relative" -Uri "relative/path" -Type Jira } | Should -Throw
+                { Add-ServerConfiguration -Name "Ftp" -Uri "ftp://atlassianps.org" -Type Jira } | Should -Throw
 
                 Get-ServerConfiguration | Should -HaveCount 5
             }
@@ -253,37 +266,67 @@ Describe "Add-ServerConfiguration" -Tag Unit {
                 (Get-ServerConfiguration).Name | Should -Contain "New Server"
             }
 
-            It "adds a server with the minimum set of parameters + Name + Session" {
-                Get-ServerConfiguration | Should -HaveCount 2
-                (Get-ServerConfiguration).Name | Should -Not -Contain "New Server"
+            It "rejects '<Uri>' without repeating it" -TestCases @(
+                @{ Uri = 'https://user:sentinel@example.com' }
+                @{ Uri = 'https://example.com?token=sentinel' }
+                @{ Uri = 'https://example.com#sentinel' }
+                # PowerShell cannot convert these to [Uri] and would quote them in its own error.
+                @{ Uri = 'https://user:sentinel@' }
+                @{ Uri = 'https://user:sentinel@bad host' }
+            ) {
+                param($Uri)
 
-                $webSession = New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession
-                $webSession.UserAgent = "Test Value"
-                Add-ServerConfiguration -Name "New Server" -Uri "https://atlassianps.org" -Type Jira -Session $webSession
+                $failures = @(
+                    { Add-ServerConfiguration -Uri $Uri -Type Jira } | Should -Throw -PassThru
+                    { $Uri | Add-ServerConfiguration -Type Jira -ErrorAction Stop } | Should -Throw -PassThru
+                    { [PSCustomObject]@{ Uri = $Uri; Type = 'Jira' } | Add-ServerConfiguration -ErrorAction Stop } | Should -Throw -PassThru
+                )
 
-                Get-ServerConfiguration | Should -HaveCount 3
-                (Get-ServerConfiguration).Name | Should -Contain "New Server"
-                (Get-ServerConfiguration | Where-Object Name -eq "New Server").Session | Should -Not -BeNullOrEmpty
-                (Get-ServerConfiguration | Where-Object Name -eq "New Server").Session.UserAgent | Should -Be "Test Value"
+                $failures | Should -HaveCount 3
+                $failures.Exception.Message | Should -Not -Match 'sentinel'
             }
 
-            It "adds a server with the minimum set of parameters + Name + Session + Headers" {
+            It "saves custom headers with the server" {
+                Add-ServerConfiguration -Name "Routed" -Uri "https://atlassianps.org" -Type Jira -Headers @{ 'X-Route' = 'blue' }
+
+                (Get-ServerConfiguration | Where-Object Name -eq "Routed").Headers['x-route'] | Should -Be 'blue'
+            }
+
+            It "copies the headers of a piped server" {
+                Add-ServerConfiguration -Name "Routed" -Uri "https://atlassianps.org" -Type Jira -Headers @{ 'X-Route' = 'blue' }
+
+                Get-ServerConfiguration | Where-Object Name -eq "Routed" | Add-ServerConfiguration -Name "Copy"
+
+                (Get-ServerConfiguration | Where-Object Name -eq "Copy").Headers['X-Route'] | Should -Be 'blue'
+            }
+
+            It "copies headers to a different server only when explicitly supplied" {
+                Add-ServerConfiguration -Name Routed -Uri https://jira.example.com -Type Jira -Headers @{ 'X-Route' = 'blue' }
+                $source = Get-ServerConfiguration | Where-Object Name -eq Routed
+
+                $source | Add-ServerConfiguration -Name Copy -Uri https://other.example.com
+                $source | Add-ServerConfiguration -Name Explicit -Uri https://other.example.com -Headers @{ 'X-Route' = 'green' }
+
+                (Get-ServerConfiguration | Where-Object Name -eq Copy).Headers.Count | Should -Be 0
+                (Get-ServerConfiguration | Where-Object Name -eq Explicit).Headers['X-Route'] | Should -Be 'green'
+            }
+
+            It "rejects header '<Header>' without adding the server or repeating the value" -TestCases @(
+                @{ Header = 'Authorization' }
+                @{ Header = 'cookie' }
+                @{ Header = 'X-API-KEY' }
+                @{ Header = 'host' }
+                @{ Header = 'Transfer-Encoding' }
+                @{ Header = 'Content-Type' }
+                @{ Header = 'Ocp-Apim-Subscription-Key' }
+            ) {
+                param($Header)
+
+                $failure = { Add-ServerConfiguration -Name "Rejected" -Uri "https://atlassianps.org" -Type Jira -Headers @{ $Header = 'sentinel' } } |
+                    Should -Throw -PassThru
+
+                $failure.Exception.Message | Should -Not -Match 'sentinel'
                 Get-ServerConfiguration | Should -HaveCount 2
-                (Get-ServerConfiguration).Name | Should -Not -Contain "New Server"
-
-                $webSession = New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession
-                $webSession.UserAgent = "Test Value"
-                Add-ServerConfiguration -Name "New Server" -Uri "https://atlassianps.org" -Type Jira -Session $webSession -Headers @{
-                    Authorization = "Basic ABCDEF"
-                }
-
-                Get-ServerConfiguration | Should -HaveCount 3
-                (Get-ServerConfiguration).Name | Should -Contain "New Server"
-                (Get-ServerConfiguration | Where-Object Name -eq "New Server").Session | Should -Not -BeNullOrEmpty
-                (Get-ServerConfiguration | Where-Object Name -eq "New Server").Session.UserAgent | Should -Be "Test Value"
-                (Get-ServerConfiguration | Where-Object Name -eq "New Server").Headers | Should -BeOfType [Hashtable]
-                (Get-ServerConfiguration | Where-Object Name -eq "New Server").Headers.Authorization | Should -Be "Basic ABCDEF"
-
             }
         }
     }

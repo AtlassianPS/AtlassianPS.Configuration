@@ -41,10 +41,6 @@ Describe "Set-ServerConfiguration" -Tag Unit {
                 $command | Should -HaveParameter "Type" -Type [AtlassianPS.ServerType]
             }
 
-            It "has a parameter 'Session' of type [Microsoft.PowerShell.Commands.WebRequestSession]" {
-                $command | Should -HaveParameter "Session" -Type [Microsoft.PowerShell.Commands.WebRequestSession]
-            }
-
             It "has a parameter 'Headers' of type [Hashtable]" {
                 $command | Should -HaveParameter "Headers" -Type [Hashtable]
             }
@@ -75,11 +71,10 @@ Describe "Set-ServerConfiguration" -Tag Unit {
                             Type = "Jira"
                         }
                         [AtlassianPS.ServerData]@{
-                            Id      = 2
-                            Name    = "Google with Session"
-                            Uri     = "https://google.com"
-                            Type    = "Jira"
-                            Session = (New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession)
+                            Id   = 2
+                            Name = "Google with Session"
+                            Uri  = "https://google.com"
+                            Type = "Jira"
                         }
                     )
                 }
@@ -154,6 +149,34 @@ Describe "Set-ServerConfiguration" -Tag Unit {
 
                 (Get-ServerConfiguration | Where-Object Id -eq 1).Name | Should -Be "Google"
             }
+
+            It "keeps the live entry when the save fails and updates it on retry" {
+                $entry = Get-ServerConfiguration | Where-Object Id -eq 1
+                $entry.Headers = @{ 'X-Route' = 'blue' }
+                Mock Save-Configuration -ModuleName "AtlassianPS.Configuration" { throw "Export failed" }
+
+                { Set-ServerConfiguration -Id 1 -Name "New Server" -Uri "https://atlassian.net" } | Should -Throw "Export failed"
+
+                $entry.Name | Should -Be "Google"
+                $entry.Uri | Should -Be "https://google.com/"
+                $entry.Headers['X-Route'] | Should -Be 'blue'
+
+                Mock Save-Configuration -ModuleName "AtlassianPS.Configuration" {}
+
+                Set-ServerConfiguration -Id 1 -Name "New Server" -Uri "https://atlassian.net"
+
+                $entry.Name | Should -Be "New Server"
+                $entry.Uri | Should -Be "https://atlassian.net/"
+                $entry.Headers.Count | Should -Be 0
+            }
+
+            It "saves the staged changes" {
+                Set-ServerConfiguration -Id 1 -Name "New Server"
+
+                Should -Invoke "Save-Configuration" -ModuleName "AtlassianPS.Configuration" -Exactly -Times 1 -Scope It -ParameterFilter {
+                    ($ServerList | Where-Object Id -eq 1).Name -eq "New Server"
+                }
+            }
         }
 
         Context "Parameter checking" {
@@ -171,11 +194,10 @@ Describe "Set-ServerConfiguration" -Tag Unit {
                             Type = "Jira"
                         }
                         [AtlassianPS.ServerData]@{
-                            Id      = 2
-                            Name    = "Google with Session"
-                            Uri     = "https://google.com"
-                            Type    = "Jira"
-                            Session = (New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession)
+                            Id   = 2
+                            Name = "Google with Session"
+                            Uri  = "https://google.com"
+                            Type = "Jira"
                         }
                     )
                 }
@@ -218,29 +240,67 @@ Describe "Set-ServerConfiguration" -Tag Unit {
                 { Set-ServerConfiguration -Id 1 -Name "None" -Uri "https://atlassianps.org" -Type "" } | Should -Throw
                 { Set-ServerConfiguration -Id 1 -Name "Github" -Uri "https://atlassianps.org" -Type Github } | Should -Throw
                 { Set-ServerConfiguration -Id 1 -Uri "relative/path" } | Should -Throw
+                { Set-ServerConfiguration -Id 1 -Uri "ftp://atlassianps.org" } | Should -Throw
                 { Set-ServerConfiguration -Id 0 -Name "Invalid" } | Should -Throw
 
                 Get-ServerConfiguration | Should -HaveCount 2
             }
 
-            It "can change the WebSession" {
-                (Get-ServerConfiguration | Where-Object Id -eq 1).Session | Should -BeNullOrEmpty
+            It "rejects '<Uri>' without repeating it" -TestCases @(
+                @{ Uri = 'https://user:sentinel@example.com' }
+                @{ Uri = 'https://example.com?token=sentinel' }
+                @{ Uri = 'https://example.com#sentinel' }
+                # PowerShell cannot convert these to [Uri] and would quote them in its own error.
+                @{ Uri = 'https://user:sentinel@' }
+                @{ Uri = 'https://user:sentinel@bad host' }
+            ) {
+                param($Uri)
 
-                $webSession = New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession
-                $webSession.UserAgent = "Test Value"
-                Set-ServerConfiguration -Id 1 -Session $webSession
+                $failure = { Set-ServerConfiguration -Id 1 -Uri $Uri } | Should -Throw -PassThru
 
-                (Get-ServerConfiguration | Where-Object Id -eq 1).Session | Should -Not -BeNullOrEmpty
-                (Get-ServerConfiguration | Where-Object Id -eq 1).Session.UserAgent | Should -Be "Test Value"
+                $failure.Exception.Message | Should -Not -Match 'sentinel'
             }
 
-            It "can change the Headers" {
-                (Get-ServerConfiguration | Where-Object Id -eq 1).Headers | Should -BeNullOrEmpty
+            It "keeps headers unless -Headers replaces or clears them" {
+                Set-ServerConfiguration -Id 1 -Headers @{ 'X-Route' = 'blue' }
+                Set-ServerConfiguration -Id 1 -Name "Renamed"
 
-                Set-ServerConfiguration -Id 1 -Headers @{ Authorization = "Basic ABCDEF" }
+                (Get-ServerConfiguration | Where-Object Id -eq 1).Headers['x-route'] | Should -Be 'blue'
 
-                (Get-ServerConfiguration | Where-Object Id -eq 1).Headers | Should -BeOfType [Hashtable]
-                (Get-ServerConfiguration | Where-Object Id -eq 1).Headers.Authorization | Should -Be "Basic ABCDEF"
+                Set-ServerConfiguration -Id 1 -Headers @{ 'X-Region' = 'eu' }
+
+                (Get-ServerConfiguration | Where-Object Id -eq 1).Headers.Keys | Should -Be 'X-Region'
+
+                Set-ServerConfiguration -Id 1 -Headers @{}
+
+                (Get-ServerConfiguration | Where-Object Id -eq 1).Headers.Count | Should -Be 0
+            }
+
+            It "clears headers when the server changes, unless they are supplied again" {
+                Set-ServerConfiguration -Id 1 -Headers @{ 'X-Route' = 'blue' }
+                Set-ServerConfiguration -Id 1 -Uri "https://google.com/other-path"
+
+                (Get-ServerConfiguration | Where-Object Id -eq 1).Headers['X-Route'] | Should -Be 'blue'
+
+                Set-ServerConfiguration -Id 1 -Uri "https://google.com:8443"
+
+                (Get-ServerConfiguration | Where-Object Id -eq 1).Headers.Count | Should -Be 0
+
+                Set-ServerConfiguration -Id 1 -Uri "https://atlassian.net" -Headers @{ 'X-Route' = 'green' }
+
+                (Get-ServerConfiguration | Where-Object Id -eq 1).Headers['X-Route'] | Should -Be 'green'
+            }
+
+            It "rejects credential headers without changing the entry or repeating the value" {
+                Set-ServerConfiguration -Id 1 -Headers @{ 'X-Route' = 'blue' }
+
+                $failure = { Set-ServerConfiguration -Id 1 -Uri "https://atlassian.net" -Headers @{ 'proxy-AUTHORIZATION' = 'sentinel' } } |
+                    Should -Throw -PassThru
+
+                $failure.Exception.Message | Should -Not -Match 'sentinel'
+                $entry = Get-ServerConfiguration | Where-Object Id -eq 1
+                $entry.Uri | Should -Be "https://google.com/"
+                $entry.Headers['X-Route'] | Should -Be 'blue'
             }
         }
     }

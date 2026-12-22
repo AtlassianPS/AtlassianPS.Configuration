@@ -35,11 +35,10 @@ Describe "Save-Configuration" -Tag Unit {
                             Type = "Jira"
                         }
                         [AtlassianPS.ServerData]@{
-                            Id      = 2
-                            Name    = "Google with Session"
-                            Uri     = "https://google.com"
-                            Type    = "Jira"
-                            Session = (New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession)
+                            Id   = 2
+                            Name = "Google with Session"
+                            Uri  = "https://google.com"
+                            Type = "Jira"
                         }
                     )
                 }
@@ -72,22 +71,26 @@ Describe "Save-Configuration" -Tag Unit {
                 $after["ServerList"] | Should -HaveCount 2
             }
 
-            It "does not allow sessions to be exported" {
-                $before = Get-Configuration
-                $after = Save-Configuration
+            It "exports a staged ServerList in place of the live one" {
+                $staged = [AtlassianPS.ServerData]@{
+                    Id   = 3
+                    Name = "Staged"
+                    Uri  = "https://user:secret@atlassianps.org/?q=1"
+                    Type = "Jira"
+                }
 
-                $after["Foo"] | Should -BeOfType [String]
-                $after["Bar"] | Should -BeOfType [Int]
-                ($before["ServerList"] | Where-Object Session | Select-Object -First 1).Session.UserAgent | Should -Not -BeNullOrEmpty
-                ($after["ServerList"] | Where-Object Name -eq "Google with Session" | Select-Object -First 1).Session | Should -BeNullOrEmpty
+                $after = Save-Configuration -ServerList $staged
+
+                $after["Foo"] | Should -Be "lorem ipsum"
+                $after["ServerList"] | Should -HaveCount 1
+                $after["ServerList"][0].Name | Should -Be "Staged"
+                $after["ServerList"][0].Uri | Should -Be "https://atlassianps.org/"
             }
 
-            It "does not clear sessions from the live configuration" {
-                $before = Get-Configuration -AsHashtable
+            It "exports an empty staged ServerList" {
+                $after = Save-Configuration -ServerList ([System.Collections.Generic.List[AtlassianPS.ServerData]]::new())
 
-                Save-Configuration
-
-                ($before["ServerList"] | Where-Object Name -eq "Google with Session" | Select-Object -First 1).Session.UserAgent | Should -Not -BeNullOrEmpty
+                $after["ServerList"] | Should -BeNullOrEmpty
             }
         }
     }

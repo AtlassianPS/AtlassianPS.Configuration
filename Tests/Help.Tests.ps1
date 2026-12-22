@@ -82,6 +82,16 @@ Describe "Help tests" -Tag "Documentation", "Build" {
         $abouts.BaseName | Should -Contain "about_$moduleName"
     }
 
+    It "keeps authentication examples and the registry reference in console help without diagram markup" -Skip:(-not $isRunningInReleaseFolder) {
+        $locale = Join-Path $module.ModuleBase 'en-US'
+        $guide = Join-Path $locale 'about_AtlassianPS_Authentication.help.txt'
+        $guide | Should -FileContentMatch 'Connect-Jira'
+        $guide | Should -FileContentMatch 'Get-JiraIssue'
+        $guide | Should -Not -FileContentMatch 'diagrams/|!\['
+        $guide | Should -Not -FileContentMatch 'NewCandidate\('
+        Join-Path $locale 'about_AtlassianPS_ConnectionRegistry.help.txt' | Should -FileContentMatch 'NewCandidate\('
+    }
+
     Context "About <_.BaseName>" -ForEach $abouts {
         BeforeAll {
             $script:markdownFile = $_.FullName
@@ -89,6 +99,15 @@ Describe "Help tests" -Tag "Documentation", "Build" {
 
         It "has no platyPS template artifacts" {
             $markdownFile | Should -Not -FileContentMatch '\{\{.*?\}\}'
+        }
+
+        It "links to existing diagrams with a text alternative" {
+            foreach ($line in (Get-Content -LiteralPath $markdownFile -Encoding UTF8)) {
+                if ($line -match '^!\[(.*)\]\((diagrams/[^)]+)\)$') {
+                    $Matches[1] | Should -Not -BeNullOrEmpty
+                    Join-Path (Split-Path $markdownFile) $Matches[2] | Should -Exist
+                }
+            }
         }
 
         It "defines the frontmatter for the homepage" {

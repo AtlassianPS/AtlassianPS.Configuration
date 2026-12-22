@@ -17,8 +17,7 @@ Stores a new Server entry for the module to known with what server it should tal
 
 ```powershell
 Add-AtlassianServerConfiguration [-Uri] <Uri> [[-Name] <String>]
- [-Type] <ServerType> [[-Session] <WebRequestSession>] [[-Headers] <Hashtable>]
- [<CommonParameters>]
+ [-Type] <ServerType> [[-Headers] <Hashtable>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -49,11 +48,20 @@ Add-AtlassianServerConfiguration -Uri "https://server.com/" -Type "Jira"
 This command will store the Jira server address with the name "server.com" in memory and allow other
 commands to identify the server by the name "Server Prod"
 
+### EXAMPLE 3
+
+```powershell
+Add-AtlassianServerConfiguration -Uri "https://jira.example.com" -Name "work" -Type "Jira" -Headers @{ "X-Route" = "blue" }
+```
+
+This command stores the server with a header that the company's proxy routes by.
+Product modules send the header with every request to `https://jira.example.com` made through a connection to this server.
+
 ## PARAMETERS
 
 ### -Uri
 
-Address of the Server.
+Absolute HTTP or HTTPS server endpoint without user information, a query string or a fragment.
 
 ```yaml
 Type: Uri
@@ -77,7 +85,7 @@ This value must be unique.
 In case the ServerName was already saved, an error is written and the existing entry is not changed.
 
 Example for "Authority":
-  `https://**www.google.com**/maps?hl=en` --> `www.google.com`
+  `https://**www.google.com**/maps` --> `www.google.com`
 
 Is not case sensitive
 
@@ -116,25 +124,19 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -Session
-
-Stores a WebSession to the server object.
-
-```yaml
-Type: WebRequestSession
-Parameter Sets: (All)
-Aliases:
-
-Required: False
-Position: 4
-Default value: None
-Accept pipeline input: True (ByPropertyName)
-Accept wildcard characters: False
-```
-
 ### -Headers
 
-Stores the Headers that should be used for this server
+Custom HTTP headers that product modules send with every request to this server, such as headers a proxy or load balancer routes by.
+
+When copying a profile to a different scheme, host or port, supply `-Headers` explicitly to set headers for the new server.
+Header names are not case sensitive.
+Values must be one line of printable ASCII text.
+Headers are saved in plain text, so they must not carry secrets.
+The module rejects common credential headers such as `Authorization`, `Cookie` and `X-API-Key`, and managed headers such as `Host`, `Content-Type` and `Content-Length`.
+It cannot detect secrets in arbitrary header values.
+Supply authentication when connecting instead.
+
+Product modules send these headers only to the scheme, host and port of `-Uri`, not to an endpoint discovered from it, such as the Atlassian Cloud API gateway.
 
 ```yaml
 Type: Hashtable
@@ -142,7 +144,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 5
+Position: 4
 Default value: None
 Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False

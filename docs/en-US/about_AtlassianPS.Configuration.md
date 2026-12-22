@@ -53,23 +53,20 @@ being imported.
 
 # EXAMPLES
 
-> This example uses [ConfluencePS](https://atlassianps.org/docs/ConfluencePS) for illustration.  
-> This example uses [splatting](https://docs.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_splatting).
+Save an endpoint once and retrieve it by name in a later PowerShell session.
+The profile contains no credentials.
 
 ```powershell
-Import-Module ConfluencePS # AtlassianPS.Configuration is imported automatically
+Import-Module AtlassianPS.Configuration
+Add-AtlassianServerConfiguration -Name work -Type Jira -Uri 'https://work.atlassian.net'
+Get-AtlassianServerConfiguration -Name work
+```
 
-$serverData = @{
-    # BaseURL of the server
-    Uri = "https://powershell.atlassian.net/wiki"
-    # Name with which you want to address this server
-    ServerName = "AtlassianPS - wiki"
-    # Type of the Atlassian product
-    Type = "Confluence"
-}
-Add-AtlassianServerConfiguration @serverData
+With JiraPS 3, pipe the profile to `Connect-Jira` to open a live connection.
 
-Get-ConfluenceSpace -Server "AtlassianPS - wiki"
+```powershell
+$token = Read-Host 'Jira API token' -AsSecureString
+Get-AtlassianServerConfiguration -Name work | Connect-Jira -EmailAddress 'me@example.com' -ApiToken $token
 ```
 
 # NOTE

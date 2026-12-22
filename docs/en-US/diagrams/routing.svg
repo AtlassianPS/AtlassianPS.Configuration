@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 324" role="img" aria-labelledby="title description">
+  <title id="title">Where do headers and credentials go?</title>
+  <desc id="description">Cloud site discovery gets saved routing headers. Only the API gateway receives the Cloud credentials. A direct Data Center request carries both the routing headers and the personal access token.</desc>
+  <rect width="400" height="324" rx="14" fill="#f3f6fb"/>
+  <g font-family="Arial, sans-serif" fill="#172b4d" font-size="17">
+    <g font-size="19" font-weight="bold">
+      <text x="15" y="30">Jira Cloud · -ApiToken</text>
+      <text x="15" y="218">Data Center · -PersonalAccessToken</text>
+    </g>
+    <g fill="#fff">
+      <rect x="12" y="43" width="376" height="64" rx="9"/>
+      <rect x="12" y="115" width="376" height="64" rx="9"/>
+      <rect x="12" y="231" width="376" height="81" rx="9"/>
+    </g>
+    <g font-weight="bold" text-anchor="middle">
+      <rect x="20" y="56" width="166" height="38" rx="7" fill="#deebff"/>
+      <rect x="20" y="128" width="166" height="38" rx="7" fill="#fff1d2"/>
+      <rect x="20" y="238" width="166" height="31" rx="7" fill="#deebff"/>
+      <rect x="20" y="274" width="166" height="31" rx="7" fill="#fff1d2"/>
+      <text x="103" y="81" fill="#0747a6">Saved headers</text>
+      <text x="103" y="153" fill="#834500">Email + API token</text>
+      <text x="103" y="260" fill="#0747a6">Saved headers</text>
+      <text x="103" y="296" fill="#834500">PAT</text>
+    </g>
+    <path d="M194 75h26m-6-6 6 6-6 6M194 147h26m-6-6 6 6-6 6M194 254h8v36h-8M202 272h18m-6-6 6 6-6 6" fill="none" stroke="#526783" stroke-width="2"/>
+    <g text-anchor="middle">
+      <text x="305" y="70" font-weight="bold">Your Jira site</text>
+      <text x="305" y="92">Discovery</text>
+      <text x="305" y="142" font-weight="bold">API gateway</text>
+      <text x="305" y="164">api.atlassian.com</text>
+      <text x="305" y="278" font-weight="bold">Your Jira site</text>
+    </g>
+  </g>
+</svg>

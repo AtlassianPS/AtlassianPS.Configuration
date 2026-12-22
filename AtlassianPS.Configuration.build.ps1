@@ -61,7 +61,6 @@ if ($VersionToPublish) {
 }
 $builtManifestPath = $script:BuildInfo.BuiltManifestPath
 
-
 #region SetUp
 # Synopsis: Proxy task
 task Init { }
@@ -389,6 +388,8 @@ Task GenerateExternalHelp -Inputs {
                 $content = [System.IO.File]::ReadAllText($_.FullName)
                 # Tolerate files where the closing `---` is the final line (no trailing newline).
                 $content = $content -replace '\A---\r?\n[\s\S]*?\r?\n---\r?\n?', ''
+                # GitHub and Jekyll render standalone diagrams. Console help uses the surrounding explanation.
+                $content = $content -replace '(?m)^!\[[^\r\n]*\]\(diagrams/[^)\r\n]+\.svg\)\r?\n(\r?\n)?', ''
                 [System.IO.File]::WriteAllText((Join-Path $outputPath $helpTxtName), $content, $utf8Bom)
             }
         }
@@ -523,8 +524,9 @@ task VerifyReleaseArtifact Package, {
         -BuildOutputPath $env:BHBuildOutput `
         -ModuleName $env:BHProjectName `
         -PackagePath $script:PackagePath `
-        -ExpectedVersion $expectedVersion `
+        -ExpectedVersion ($expectedVersion -split '-', 2)[0] `
         -RequireReleaseNotes
+    Test-ConfigurationArtifactVersion -BuiltManifestPath $builtManifestPath -PackagePath $script:PackagePath -ExpectedVersion $expectedVersion
 }
 
 task TestPublish Build, Package, {

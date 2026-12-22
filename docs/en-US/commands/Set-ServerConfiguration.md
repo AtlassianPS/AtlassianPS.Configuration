@@ -17,13 +17,15 @@ Updates a stores Server entry.
 
 ```powershell
 Set-AtlassianServerConfiguration [-Id] <UInt32> [[-Uri] <Uri>]
- [[-Name] <String>] [-Type] <ServerType> [[-Session] <WebRequestSession>]
- [[-Headers] <Hashtable>] [<CommonParameters>]
+ [[-Name] <String>] [-Type] <ServerType> [[-Headers] <Hashtable>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 
 This function provides the means to change a stored server entry.
+
+Changing the scheme, host or port of `-Uri` removes the entry's custom headers, because they were meant for the previous server.
+Supply `-Headers` in the same call to keep headers for the new server.
 
 ## EXAMPLES
 
@@ -56,6 +58,16 @@ Get-AtlassianServerConfiguration |
 
 This command will replace the Uri of all stored Jira servers with the new address.
 
+### EXAMPLE 4
+
+```powershell
+Add-AtlassianServerConfiguration -Name "work" -Uri "https://jira.example.com" -Type "Jira"
+Set-AtlassianServerConfiguration -Id 1 -Headers @{ "X-Route" = "green" }
+Set-AtlassianServerConfiguration -Id 1 -Headers @{}
+```
+
+The first `Set-AtlassianServerConfiguration` replaces the custom headers of the first entry; the second removes them.
+
 ## PARAMETERS
 
 ### -Id
@@ -76,7 +88,7 @@ Accept wildcard characters: False
 
 ### -Uri
 
-Address of the Server.
+Absolute HTTP or HTTPS server endpoint without user information, a query string or a fragment.
 
 ```yaml
 Type: Uri
@@ -94,13 +106,13 @@ Accept wildcard characters: False
 
 Name with which this server will be stored.
 
-If no name is provided, the "Authority" of the address will be used.
+When omitted, the existing server name is kept.
 This value must be unique.
 
 In case the ServerName was already saved for another entry, an error is written and the existing entries are not changed.
 
 Example for "Authority":
-  https://**www.google.com**/maps?hl=en --> "www.google.com"
+  https://**www.google.com**/maps --> "www.google.com"
 
 Is not case sensitive
 
@@ -139,25 +151,18 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Session
-
-Stores a WebSession to the server object.
-
-```yaml
-Type: WebRequestSession
-Parameter Sets: (All)
-Aliases:
-
-Required: False
-Position: 5
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Headers
 
-Stores the Headers that should be used for this server
+Custom HTTP headers that replace the entry's headers.
+Pass `@{}` to remove them.
+When omitted, the existing headers are kept, unless `-Uri` moves the entry to another scheme, host or port.
+
+Header names are not case sensitive.
+Values must be one line of printable ASCII text.
+Headers are saved in plain text, so they must not carry secrets.
+The module rejects common credential headers such as `Authorization`, `Cookie` and `X-API-Key`, and managed headers such as `Host`, `Content-Type` and `Content-Length`.
+It cannot detect secrets in arbitrary header values.
+Supply authentication when connecting instead.
 
 ```yaml
 Type: Hashtable
@@ -165,7 +170,7 @@ Parameter Sets: (All)
 Aliases:
 
 Required: False
-Position: 6
+Position: 5
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

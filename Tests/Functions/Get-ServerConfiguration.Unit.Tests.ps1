@@ -56,11 +56,10 @@ Describe "Get-ServerConfiguration" -Tag Unit {
                             Type = "Jira"
                         }
                         [AtlassianPS.ServerData]@{
-                            Id      = 2
-                            Name    = "Google with Session"
-                            Uri     = "https://google.com"
-                            Type    = "Jira"
-                            Session = (New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession)
+                            Id   = 2
+                            Name = "Google with Session"
+                            Uri  = "https://google.com"
+                            Type = "Jira"
                         }
                     )
                 }
@@ -75,9 +74,6 @@ Describe "Get-ServerConfiguration" -Tag Unit {
                 $config.Name | Should -Be @("Google", "Google with Session")
                 $config.Uri | Should -Be @("https://google.com/", "https://google.com/")
                 $config.Type | Should -Be @("Jira", "Jira")
-                $config.Session.Count | Should -Be 2
-                $config.Session[0] | Should -BeNullOrEmpty
-                $config.Session[1] | Should -BeOfType [Microsoft.PowerShell.Commands.WebRequestSession]
             }
 
             It "filters the results by ServerName" {

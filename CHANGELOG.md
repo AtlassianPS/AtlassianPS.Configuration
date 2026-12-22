@@ -7,10 +7,59 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
+### Added
+
+* Named in-memory connections for product modules, one `AtlassianPS.ConnectionRegistry` per product, returned by `Get-AtlassianConnectionRegistry`.
+  Users manage connections through the product's own commands, such as `Connect-Jira`.
+  Disconnecting also clears the headers and cookies of the connection's web session.
+  The first connection of a product becomes its default; the deployment type is `Cloud`, `Server` or `Data Center` for every product.
+  A connection made with a profile's custom headers returns them from `GetRequestHeaders()` only for requests to the scheme, host and port of the profile's endpoint.
+* Verbose parameter traces use the same private redaction helper as debug traces.
+* `about_AtlassianPS_Authentication` walks users through signing in, passing secrets, saving profiles, choosing a connection and routing headers, with diagrams.
+* `about_AtlassianPS_ConnectionRegistry` describes the registry and connection members for authors of product modules.
+
 ### Changed
 
+* Build and tests use disposable Configuration storage and preserve user profiles.
+* Server profiles hold only `Id`, `Name`, `Uri`, `Type` and custom `Headers`.
+  `-Headers` of `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration` rejects headers that carry or may carry credentials, such as `Authorization`, `Cookie` or `X-API-Key`, headers the HTTP client manages, such as `Host` or `Content-Length`, and malformed names or values.
+  Profiles saved with such headers still load without them.
+* `Set-AtlassianServerConfiguration -Headers` replaces the headers, `@{}` removes them, and changing the scheme, host or port of `-Uri` without `-Headers` removes them.
+* `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration` accept only HTTP(S) endpoints without user information, query strings and fragments.
+  Configuration strips those parts from legacy profiles on load and updates the file on the next save.
+* The server profile table shows the `Id` that `Set-AtlassianServerConfiguration` needs.
+* Debug parameter traces redact authentication and request payloads; breadcrumbs follow calls across modules.
+* Explicit `-Verbose:$false` suppresses output in verbose-enabled callers and skips parameter formatting.
+* Debug and verbose parameter traces redact network-relative URI inputs.
+* Debug and verbose parameter traces write one line per parameter and list the valid header names of `-Headers`; only `Accept` and `Content-Type` show their values.
 * Adopt the shared alpha/beta release route with optional source branch selection, exact candidate validation, and explicit major authorization.
 * Migrated build and test tooling to AtlassianPS.Standards 0.5.0 and Pester 6, with the Pester version pinned in `Tools/build.requirements.psd1` (AtlassianPS/AtlassianPS#12, @lipkau).
+
+### Removed
+
+* The `-Session` parameter of `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration`, and the `Session` and `Certificate` properties of `AtlassianPS.ServerData`.
+  Supply authentication when connecting with the product module.
+
+### Fixed
+
+* Server profiles preserve header names such as `Keys`, numeric strings and names containing apostrophes across sessions.
+* Failed profile saves leave the active server list unchanged so you can retry the operation.
+* Debug and verbose messages honor the calling command's switches across module boundaries.
+  `Write-AtlassianDebugMessage` accepts its caller's `$PSCmdlet` as the second positional argument.
+* `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration` no longer repeat a rejected URL, which may contain credentials, in their error messages.
+
+## v0.3.0-alpha0002 - integration candidate
+
+### Changed
+
+* Debug parameter traces redact authentication and request payloads; breadcrumbs follow calls across modules.
+* Saved and exported profiles support non-secret endpoint settings.
+
+## v0.3.0-alpha0001 - integration candidate
+
+### Added
+
+* Experimental shared connection runtime and portable profiles for JiraPS integration.
 
 ## v0.2.10 - 2026-08-29
 

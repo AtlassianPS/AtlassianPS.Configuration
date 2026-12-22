@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 232" role="img" aria-labelledby="title description">
+  <title id="title">Connect with a saved profile</title>
+  <desc id="description">Connect-Jira combines the saved work profile and a separately supplied token into a live connection for this session.</desc>
+  <rect width="400" height="232" rx="14" fill="#f3f6fb"/>
+  <g font-family="Arial, sans-serif" text-anchor="middle" fill="#172b4d">
+    <rect x="12" y="12" width="182" height="68" rx="9" fill="#deebff"/>
+    <rect x="206" y="12" width="182" height="68" rx="9" fill="#fff1d2"/>
+    <g font-size="19" font-weight="bold">
+      <text x="103" y="40" fill="#0747a6">Saved profile</text>
+      <text x="297" y="40" fill="#834500">Token</text>
+    </g>
+    <g font-size="17">
+      <text x="103" y="64">work</text>
+      <text x="297" y="64">Prompt, CI or vault</text>
+    </g>
+    <path d="M103 80v14h194V80M200 94v14M200 156v18" fill="none" stroke="#526783" stroke-width="2"/>
+    <path d="M194 104l6 8 6-8M194 170l6 8 6-8" fill="#526783"/>
+    <rect x="110" y="112" width="180" height="44" rx="22" fill="#172b4d"/>
+    <text x="200" y="140" fill="white" font-family="monospace" font-size="18">Connect-Jira</text>
+    <rect x="63" y="178" width="274" height="42" rx="9" fill="#d0f4e8"/>
+    <circle cx="87" cy="199" r="5" fill="#00785c"/>
+    <text x="211" y="205" fill="#00644c" font-size="19" font-weight="bold">Live connection · work</text>
+  </g>
+</svg>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <!--<Configuration xmlns="http://schemas.microsoft.com/PowerShell/FormatData/2007/09">-->
 <Configuration>
     <ViewDefinitions>
@@ -9,6 +9,11 @@
             </ViewSelectedBy>
             <TableControl>
                 <TableHeaders>
+                    <TableColumnHeader>
+                        <Label>Id</Label>
+                        <Width>4</Width>
+                        <Alignment>right</Alignment>
+                    </TableColumnHeader>
                     <TableColumnHeader>
                         <Label>Name</Label>
                         <Width>14</Width>
@@ -24,20 +29,13 @@
                         <Width>14</Width>
                         <Alignment>left</Alignment>
                     </TableColumnHeader>
-                    <TableColumnHeader>
-                        <Label>Session</Label>
-                        <Width>8</Width>
-                        <Alignment>right</Alignment>
-                    </TableColumnHeader>
-                    <TableColumnHeader>
-                        <Label>Certficate</Label>
-                        <Width>11</Width>
-                        <Alignment>right</Alignment>
-                    </TableColumnHeader>
                 </TableHeaders>
                 <TableRowEntries>
                     <TableRowEntry>
                         <TableColumnItems>
+                            <TableColumnItem>
+                                <PropertyName>Id</PropertyName>
+                            </TableColumnItem>
                             <TableColumnItem>
                                 <PropertyName>Name</PropertyName>
                             </TableColumnItem>
@@ -47,15 +45,57 @@
                             <TableColumnItem>
                                 <PropertyName>Type</PropertyName>
                             </TableColumnItem>
+                        </TableColumnItems>
+                    </TableRowEntry>
+                </TableRowEntries>
+            </TableControl>
+        </View>
+        <View>
+            <Name>AtlassianPS.Connection</Name>
+            <ViewSelectedBy>
+                <TypeName>AtlassianPS.Connection</TypeName>
+            </ViewSelectedBy>
+            <TableControl>
+                <TableHeaders>
+                    <TableColumnHeader>
+                        <Label>Product</Label>
+                    </TableColumnHeader>
+                    <TableColumnHeader>
+                        <Label>Name</Label>
+                    </TableColumnHeader>
+                    <TableColumnHeader>
+                        <Label>Default</Label>
+                    </TableColumnHeader>
+                    <TableColumnHeader>
+                        <Label>User</Label>
+                    </TableColumnHeader>
+                    <TableColumnHeader>
+                        <Label>Site</Label>
+                    </TableColumnHeader>
+                    <TableColumnHeader>
+                        <Label>Authentication</Label>
+                    </TableColumnHeader>
+                </TableHeaders>
+                <TableRowEntries>
+                    <TableRowEntry>
+                        <TableColumnItems>
                             <TableColumnItem>
-                                <ScriptBlock>
-                                    if ($_.Session) { $true } else { $false }
-                                </ScriptBlock>
+                                <PropertyName>Product</PropertyName>
                             </TableColumnItem>
                             <TableColumnItem>
-                                <ScriptBlock>
-                                    if ($_.Certificate) { $true } else { $false }
-                                </ScriptBlock>
+                                <PropertyName>Name</PropertyName>
+                            </TableColumnItem>
+                            <TableColumnItem>
+                                <PropertyName>IsDefault</PropertyName>
+                            </TableColumnItem>
+                            <TableColumnItem>
+                                <PropertyName>Username</PropertyName>
+                            </TableColumnItem>
+                            <TableColumnItem>
+                                <ScriptBlock>if ($_.SiteUri) { $_.SiteUri } else { $_.BaseUri }</ScriptBlock>
+                            </TableColumnItem>
+                            <TableColumnItem>
+                                <PropertyName>AuthenticationMode</PropertyName>
                             </TableColumnItem>
                         </TableColumnItems>
                     </TableRowEntry>

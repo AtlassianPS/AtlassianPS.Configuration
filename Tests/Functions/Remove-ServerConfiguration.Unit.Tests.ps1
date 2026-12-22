@@ -53,11 +53,10 @@ Describe "Remove-ServerConfiguration" -Tag Unit {
                             Type = "Jira"
                         }
                         [AtlassianPS.ServerData]@{
-                            Id      = 2
-                            Name    = "Google with Session"
-                            Uri     = "https://google.com"
-                            Type    = "Jira"
-                            Session = (New-Object -TypeName Microsoft.PowerShell.Commands.WebRequestSession)
+                            Id   = 2
+                            Name = "Google with Session"
+                            Uri  = "https://google.com"
+                            Type = "Jira"
                         }
                     )
                 }
@@ -113,6 +112,23 @@ Describe "Remove-ServerConfiguration" -Tag Unit {
             It "writes an error when the server could not be removed" {
                 { Remove-ServerConfiguration -Name "Foo" -ErrorAction SilentlyContinue } | Should -Not -Throw
                 { Remove-ServerConfiguration -Name "Foo" -ErrorAction Stop } | Should -Throw "No server 'foo' could be found."
+            }
+
+            It "keeps the live list when the save fails and removes the server on retry" {
+                $liveList = $script:Configuration["ServerList"]
+                Mock Save-Configuration -ModuleName "AtlassianPS.Configuration" { throw "Export failed" }
+
+                { Remove-ServerConfiguration -Name "Google" } | Should -Throw "Export failed"
+
+                [Object]::ReferenceEquals($script:Configuration["ServerList"], $liveList) | Should -BeTrue
+                (Get-ServerConfiguration).Name | Should -Contain "Google"
+
+                Mock Save-Configuration -ModuleName "AtlassianPS.Configuration" {}
+
+                Remove-ServerConfiguration -Name "Google"
+
+                (Get-ServerConfiguration).Name | Should -Not -Contain "Google"
+                Get-ServerConfiguration | Should -HaveCount 1
             }
         }
     }

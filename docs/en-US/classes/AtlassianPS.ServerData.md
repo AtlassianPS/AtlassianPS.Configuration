@@ -66,24 +66,19 @@ Required: True
 Default value: None
 ```
 
-### Session
-
-Session is a `[WebRequestSession]` object which contains the information for connecting to this server
-
-```yaml
-Type: WebRequestSession
-Required: False
-Default value: None
-```
-
 ### Headers
 
-Headers is a `[Hashtable]` describing the Headers that should be used for this server
+Headers holds custom, non-secret HTTP headers that product modules send to the server, such as headers a proxy routes by.
+Names are not case sensitive.
+
+Setting Headers validates them; headers that carry or may carry credentials, headers the HTTP client manages, and malformed names or values are rejected.
+Reading Headers returns a copy, so change them by setting the property or with `Set-AtlassianServerConfiguration -Headers`.
+Profiles saved by older versions load without the headers that would be rejected.
 
 ```yaml
 Type: Hashtable
 Required: False
-Default value: None
+Default value: Empty hashtable
 ```
 
 ## METHODS
