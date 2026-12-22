@@ -69,6 +69,9 @@ JiraPS hides authentication values in debug output, verbose output and the conne
 
 ### Reuse a site after restarting PowerShell
 
+After a restart, the profile remains available.
+Supply your token again to open a new connection.
+
 ![A saved work profile and a separately supplied token go into Connect-Jira, which creates a live work connection that is gone after PowerShell restarts](diagrams/profile.svg)
 
 Save the site once under the name `work`.
@@ -131,9 +134,9 @@ To revoke the token itself, use your Atlassian account or Data Center profile.
 
 ### Send routing headers
 
-![Cloud with -ApiToken: site discovery receives the saved site headers and no credentials, and the API gateway receives authentication and no saved headers; Data Center: the site receives the personal access token and the saved headers](diagrams/routing.svg)
-
 If your proxy or load balancer requires a routing header, save it once with the site.
+
+![Cloud discovery receives only the saved headers. The gateway receives the Cloud credentials. A direct Data Center request sends both the saved headers and the personal access token to your site.](diagrams/routing.svg)
 
 ```powershell
 Add-AtlassianServerConfiguration -Name internal -Type Jira -Uri 'https://jira.example.com' -Headers @{ 'X-Route' = 'blue' }

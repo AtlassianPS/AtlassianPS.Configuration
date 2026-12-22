@@ -1,33 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 270" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 228" role="img" aria-labelledby="title description">
   <title id="title">One command uses lab while work stays the default</title>
   <desc id="description">PROJ-1 goes to work, LAB-7 goes to lab with an explicit override, and PROJ-2 goes to work again.</desc>
-  <rect width="640" height="270" rx="16" fill="#f3f6fb"/>
-  <g font-family="Arial, sans-serif" fill="#172b4d">
-    <g font-size="16" font-weight="bold" letter-spacing="1">
-      <text x="24" y="34">COMMANDS IN ORDER</text>
-      <text x="500" y="34">CONNECTION</text>
+  <rect width="400" height="228" rx="14" fill="#f3f6fb"/>
+  <g font-family="Arial, sans-serif" fill="#172b4d" font-size="17">
+    <text x="16" y="30" font-weight="bold">Get-JiraIssue</text>
+    <text x="278" y="30" font-weight="bold">Connection</text>
+    <path d="M15 100H385M15 160H385" stroke="#ced9e9"/>
+    <g font-family="monospace">
+      <text x="16" y="77">PROJ-1</text>
+      <text x="16" y="137">LAB-7 <tspan fill="#6542ad" font-weight="bold">-Connection lab</tspan></text>
+      <text x="16" y="197">PROJ-2</text>
     </g>
-    <path d="M22 112H618M22 180H618" stroke="#ced9e9"/>
-    <g font-family="monospace" font-size="17">
-      <text x="24" y="84">Get-JiraIssue -Key PROJ-1</text>
-      <text x="24" y="152">Get-JiraIssue -Key LAB-7 <tspan fill="#6542ad" font-weight="bold">-Connection lab</tspan></text>
-      <text x="24" y="220">Get-JiraIssue -Key PROJ-2</text>
-    </g>
-    <path d="M451 78h32m-7-7 7 7-7 7M451 146h32m-7-7 7 7-7 7M451 214h32m-7-7 7 7-7 7" fill="none" stroke="#526783" stroke-width="2.5"/>
-    <rect x="500" y="50" width="116" height="56" rx="10" fill="#deebff"/>
-    <rect x="500" y="118" width="116" height="56" rx="10" fill="#ede5ff"/>
-    <rect x="500" y="186" width="116" height="56" rx="10" fill="#deebff"/>
+    <path d="M241 71h24m-6-6 6 6-6 6M241 131h24m-6-6 6 6-6 6M241 191h24m-6-6 6 6-6 6" fill="none" stroke="#526783" stroke-width="2"/>
+    <rect x="277" y="45" width="108" height="50" rx="9" fill="#deebff"/>
+    <rect x="277" y="105" width="108" height="50" rx="9" fill="#ede5ff"/>
+    <rect x="277" y="165" width="108" height="50" rx="9" fill="#deebff"/>
     <g text-anchor="middle" fill="#0747a6">
-      <g font-size="20" font-weight="bold">
-        <text x="558" y="74">work</text>
-        <text x="558" y="142" fill="#6542ad">lab</text>
-        <text x="558" y="210">work</text>
+      <g font-size="19" font-weight="bold">
+        <text x="331" y="66">work</text>
+        <text x="331" y="126" fill="#6542ad">lab</text>
+        <text x="331" y="186">work</text>
       </g>
-      <g font-size="15">
-        <text x="558" y="95">default</text>
-        <text x="558" y="163" fill="#6542ad">once</text>
-        <text x="558" y="231">default</text>
-      </g>
+      <text x="331" y="86">default</text>
+      <text x="331" y="146" fill="#6542ad">once</text>
+      <text x="331" y="206">default</text>
     </g>
   </g>
 </svg>
