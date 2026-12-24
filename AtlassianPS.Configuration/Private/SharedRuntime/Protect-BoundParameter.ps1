@@ -10,7 +10,7 @@
         PSCredential and SecureString values are redacted regardless of their parameter names.
         Values typed as Uri omit user information, queries and fragments.
         Network-relative URIs are redacted entirely.
-        Other strings, primitive values, switches and nulls are preserved; complex objects become type names.
+        Other strings, primitive and enum values, switches and nulls are preserved; complex objects become type names.
         The input dictionary remains unchanged, and the calling writer formats the returned copy.
 
     .PARAMETER BoundParameters
@@ -64,7 +64,7 @@
             elseif ($value.OriginalString.StartsWith('//')) { $parameters[$key] = '[REDACTED]' }
             else { $parameters[$key] = ($value.OriginalString -split '[?#]', 2)[0] }
         }
-        elseif ($value -is [String] -or $value.GetType().IsPrimitive -or $value -is [Switch]) {
+        elseif ($value -is [String] -or $value.GetType().IsPrimitive -or $value -is [Switch] -or $value -is [Enum]) {
             $parameters[$key] = $value
         }
         else { $parameters[$key] = "[$($value.GetType().FullName)]" }
