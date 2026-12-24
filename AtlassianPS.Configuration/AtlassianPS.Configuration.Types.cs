@@ -308,7 +308,6 @@ namespace AtlassianPS
         private System.Security.SecureString token;
         private WebRequestSession webSession;
         private Hashtable requestHeaders;
-        private readonly Uri headerEndpoint;
 
         internal Connection(
             ConnectionRegistry registry,
@@ -333,13 +332,15 @@ namespace AtlassianPS
                 : new PSCredential(credential.UserName, credential.Password.Copy());
             this.token = token;
             this.requestHeaders = requestHeaders;
-            headerEndpoint = baseUri;
+            Uri = baseUri;
             State = "Candidate";
         }
 
         public Guid InstanceId { get; private set; }
         public String Name { get; private set; }
         public String Product { get; private set; }
+        // The address the user named; BaseUri is where requests go, which can be the Cloud API gateway.
+        public Uri Uri { get; private set; }
         public Uri BaseUri { get; private set; }
         public Uri SiteUri { get; private set; }
         public String CloudId { get; private set; }
@@ -395,12 +396,12 @@ namespace AtlassianPS
         // Compare the URI the user named: a discovered endpoint is known only after validation.
         internal Boolean IsMadeFor(Uri endpoint)
         {
-            return headerEndpoint == endpoint;
+            return Uri == endpoint;
         }
 
         internal Boolean IsSameSignIn(Connection other)
         {
-            return IsMadeFor(other.headerEndpoint) &&
+            return IsMadeFor(other.Uri) &&
                 String.Equals(Username, other.Username, StringComparison.OrdinalIgnoreCase) &&
                 (Username != null || AuthenticationMode == other.AuthenticationMode);
         }
@@ -463,7 +464,7 @@ namespace AtlassianPS
                 throw new ArgumentException("Destination must be an absolute URI.", "destination");
             }
 
-            if (Uri.Compare(destination, headerEndpoint, UriComponents.SchemeAndServer, UriFormat.UriEscaped,
+            if (Uri.Compare(destination, Uri, UriComponents.SchemeAndServer, UriFormat.UriEscaped,
                     StringComparison.OrdinalIgnoreCase) != 0)
             {
                 return new Hashtable(StringComparer.OrdinalIgnoreCase);
@@ -526,7 +527,7 @@ namespace AtlassianPS
 
         public override String ToString()
         {
-            return Product + ":" + Name + " (" + (SiteUri ?? BaseUri) + ")";
+            return Product + ":" + Name + " (" + Uri + ")";
         }
 
         private void AssertCandidate()

@@ -43,6 +43,8 @@ The product validates a candidate with its own API before registering it:
 
 | Member of `AtlassianPS.Connection` | Purpose |
 | --- | --- |
+| `Uri` | The address passed to `NewCandidate`. Listings show it, because it is the address the user knows. |
+| `BaseUri` | The address that requests go to. It is `Uri` unless `SetEndpoint` records another one, such as the Cloud API gateway. |
 | `SetEndpoint(baseUri, siteUri, cloudId)` | Records the discovered API endpoint, browser site and Cloud ID. Call it before `SetValidationResult`. |
 | `SetValidationResult(deploymentType, username)` | Records `Cloud`, `Server` or `Data Center` and the validated user. Registration requires it. |
 | `GetAuthorizationHeader()` | Returns the Authorization header value, or `$null` for anonymous connections. |
