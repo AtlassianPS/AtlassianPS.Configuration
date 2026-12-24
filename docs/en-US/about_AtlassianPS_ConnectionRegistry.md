@@ -29,7 +29,7 @@ The `AtlassianPS.ConnectionRegistry` returned has these members:
 | --- | --- |
 | `NewCandidate(name, uri, authenticationMode, emailAddress, credential, token)` | Validates the name, the endpoint and the authentication inputs, and returns an unregistered candidate. `authenticationMode` is `Credential`, `ApiToken`, `PersonalAccessToken` or `Anonymous`; pass `$null` for inputs the mode does not use. |
 | `NewCandidate(name, uri, authenticationMode, emailAddress, credential, token, headers)` | The same, with the custom headers of a profile. The candidate validates and keeps its own copy of them. |
-| `Register(candidate, makeDefault)` | Registers a validated candidate. The first registration of a product becomes its default. |
+| `Register(candidate, makeDefault)` | Registers a validated candidate. The first registration of a product becomes its default. A candidate with the name, endpoint and user of an active connection replaces it, disconnects it and stays the default if it was. |
 | `Find(name)` | Returns the connection with that name, or `$null`. An empty name throws. |
 | `List()` | Returns the connections in registration order. |
 | `Default` | The default connection, or `$null`. |
@@ -49,6 +49,9 @@ The product validates a candidate with its own API before registering it:
 | `GetRequestHeaders(destination)` | Returns a new case-insensitive hashtable of the custom headers for a request to the absolute URI `destination`. It is empty unless `destination` has the scheme, host and port of the URI passed to `NewCandidate`. |
 | `GetWebSession()` | Returns the connection's web session. |
 | `Dispose()` | Disconnects the connection, or discards an unregistered candidate. |
+
+A name in use for another endpoint fails in `NewCandidate`, before the product sends a request.
+A name in use for another user fails in `Register`, because the user is known only after validation.
 
 Both setters work only before registration.
 The caller owns a candidate and its copied secret until `Register` succeeds, so it disposes a candidate that was not registered.

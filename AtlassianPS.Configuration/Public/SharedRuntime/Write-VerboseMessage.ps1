@@ -19,7 +19,8 @@
                 (Get-Variable -Scope 1 -Name PSCmdlet -ErrorAction Stop).Value
             }
             catch {
-                $PSCmdlet
+                # A caller in another module is not a parent scope, but GetVariableValue reads its variables.
+                $PSCmdlet.GetVariableValue('PSCmdlet', $PSCmdlet)
             }
         )
     )

@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   Users manage connections through the product's own commands, such as `Connect-Jira`.
   Disconnecting also clears the headers and cookies of the connection's web session.
   The first connection of a product becomes its default; the deployment type is `Cloud`, `Server` or `Data Center` for every product.
+  Connecting again with the name, endpoint and user of an active connection replaces it; a name in use for another endpoint or user is an error.
   A connection made with a profile's custom headers returns them from `GetRequestHeaders()` only for requests to the scheme, host and port of the profile's endpoint.
   Listings show the address requests go to, and for the Cloud API gateway the site behind it.
 * Verbose parameter traces use the same private redaction helper as debug traces.
@@ -45,6 +46,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 * Server profiles preserve header names such as `Keys`, numeric strings and names containing apostrophes across sessions.
 * Failed profile saves leave the active server list unchanged so you can retry the operation.
+* Debug and verbose messages name the calling function of another module without `-Cmdlet $PSCmdlet`.
 * Debug and verbose messages honor the calling command's switches across module boundaries.
   `Write-AtlassianDebugMessage` accepts its caller's `$PSCmdlet` as the second positional argument.
 * `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration` no longer repeat a rejected URL, which may contain credentials, in their error messages.

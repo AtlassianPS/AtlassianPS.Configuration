@@ -15,12 +15,16 @@ Describe 'AtlassianPS.ConnectionRegistry' -Tag Unit {
 
                 [String]$Product = 'Jira',
 
+                [String]$Token = 'token',
+
+                [String]$Username = 'test-user',
+
                 [Switch]$Default
             )
 
             $registry = Get-AtlassianConnectionRegistry -Product $Product
-            $candidate = $registry.NewCandidate($Name, 'https://jira.example.com', 'PersonalAccessToken', $null, $null, 'token')
-            $candidate.SetValidationResult('Server', 'test-user')
+            $candidate = $registry.NewCandidate($Name, 'https://jira.example.com', 'PersonalAccessToken', $null, $null, $Token)
+            $candidate.SetValidationResult('Server', $Username)
             $registry.Register($candidate, [bool]$Default)
         }
     }
@@ -59,11 +63,16 @@ Describe 'AtlassianPS.ConnectionRegistry' -Tag Unit {
             { $registry.NewCandidate.Invoke($Arguments) } | Should -Throw
         }
 
-        It 'rejects a name in use regardless of case' {
-            $null = Register-TestConnection work
+        It 'rejects a name in use for another endpoint regardless of case: <Uri>' -ForEach @(
+            @{ Uri = 'https://other.example.com' }
+            @{ Uri = 'http://jira.example.com' }
+            @{ Uri = 'https://jira.example.com/jira' }
+        ) {
+            $work = Register-TestConnection work
 
-            { $registry.NewCandidate('WORK', 'https://jira.example.com', 'Anonymous', $null, $null, $null) } |
-                Should -Throw "*named 'work' already exists*"
+            { $registry.NewCandidate('WORK', $Uri, 'Anonymous', $null, $null, $null) } |
+                Should -Throw "*named 'work' already exists for another endpoint or user*"
+            $work.State | Should -Be 'Active'
         }
 
         It 'owns a copy of the token' {
@@ -110,6 +119,61 @@ Describe 'AtlassianPS.ConnectionRegistry' -Tag Unit {
             $registry.Default | Should -Be $third
             $first.IsDefault | Should -BeFalse
             $third.IsDefault | Should -BeTrue
+        }
+
+        It 'replaces the connection when the same user signs in to the same endpoint again' {
+            $old = Register-TestConnection work -Token old
+            $null = Register-TestConnection admin
+
+            $new = Register-TestConnection WORK -Token rotated
+
+            $new.GetAuthorizationHeader() | Should -Be 'Bearer rotated'
+            $old.State | Should -Be 'Disconnected'
+            $registry.List().Name | Should -Be @('admin', 'WORK')
+            $registry.Default | Should -Be $new
+        }
+
+        It 'leaves the default alone when the replaced connection was not the default' {
+            $work = Register-TestConnection work
+            $null = Register-TestConnection admin
+
+            $null = Register-TestConnection admin
+
+            $registry.Default | Should -Be $work
+        }
+
+        It 'recognizes the endpoint the user named when validation discovered another one' {
+            foreach ($attempt in 1..2) {
+                $candidate = $registry.NewCandidate('cloud', 'https://site.atlassian.net/', 'ApiToken', 'me@example.com', $null, 'token')
+                $candidate.SetEndpoint('https://api.atlassian.com/ex/jira/id', 'https://site.atlassian.net', 'id')
+                $candidate.SetValidationResult('Cloud', 'account-id')
+                $connection = $registry.Register($candidate, $false)
+            }
+
+            $registry.List() | Should -Be $connection
+        }
+
+        It 'keeps the connection when another user signs in under its name' {
+            $work = Register-TestConnection work
+
+            { Register-TestConnection work -Username other-user } | Should -Throw "*named 'work' already exists for another endpoint or user*"
+
+            $registry.List() | Should -Be $work
+            $work.State | Should -Be 'Active'
+        }
+
+        It 'replaces an anonymous connection only with an anonymous one' {
+            $anonymous = $registry.NewCandidate('open', 'https://jira.example.com', 'Anonymous', $null, $null, $null)
+            $anonymous.SetValidationResult('Server', $null)
+            $null = $registry.Register($anonymous, $false)
+
+            { Register-TestConnection open -Username $null } | Should -Throw '*already exists*'
+            { Register-TestConnection open } | Should -Throw '*already exists*'
+
+            $again = $registry.NewCandidate('open', 'https://jira.example.com', 'Anonymous', $null, $null, $null)
+            $again.SetValidationResult('Server', $null)
+            $registry.Register($again, $false) | Should -Be $again
+            $anonymous.State | Should -Be 'Disconnected'
         }
 
         It 'rejects a candidate of another product' {
