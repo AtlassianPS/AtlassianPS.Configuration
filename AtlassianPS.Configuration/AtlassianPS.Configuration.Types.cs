@@ -513,7 +513,7 @@ namespace AtlassianPS
 
         public override String ToString()
         {
-            return Product + ":" + Name + " (" + (SiteUri ?? BaseUri) + ")";
+            return Product + ":" + Name + " (" + (CloudId == null ? BaseUri : SiteUri ?? BaseUri) + ")";
         }
 
         private void AssertCandidate()

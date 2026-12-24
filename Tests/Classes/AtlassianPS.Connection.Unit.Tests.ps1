@@ -56,6 +56,16 @@ Describe 'AtlassianPS.Connection' -Tag Unit {
         $candidate.BaseUri.AbsoluteUri | Should -Be "https://api.atlassian.com/ex/confluence/$cloudId/wiki"
     }
 
+    It 'shows <Expected> for <Case>' -ForEach @(
+        @{ Case = 'a Cloud gateway, which names no site itself'; BaseUri = 'https://api.atlassian.com/ex/confluence/id/wiki'; CloudId = 'id'; Expected = 'https://example.atlassian.net/wiki' }
+        @{ Case = 'a server that reports another address'; BaseUri = 'https://staging.example.com/wiki'; CloudId = $null; Expected = 'https://staging.example.com/wiki' }
+    ) {
+        $candidate.SetEndpoint($BaseUri, 'https://example.atlassian.net/wiki', $CloudId)
+
+        "$candidate" | Should -Be "Confluence:test ($Expected)"
+        ($candidate | Format-Table | Out-String -Width 300) | Should -Match ([Regex]::Escape(" $Expected "))
+    }
+
     It 'rejects a new endpoint after validation' {
         $candidate.SetValidationResult('Server', $null)
 
