@@ -392,6 +392,19 @@ namespace AtlassianPS
             }
         }
 
+        // Compare the URI the user named: a discovered endpoint is known only after validation.
+        internal Boolean IsMadeFor(Uri endpoint)
+        {
+            return headerEndpoint == endpoint;
+        }
+
+        internal Boolean IsSameSignIn(Connection other)
+        {
+            return IsMadeFor(other.headerEndpoint) &&
+                String.Equals(Username, other.Username, StringComparison.OrdinalIgnoreCase) &&
+                (Username != null || AuthenticationMode == other.AuthenticationMode);
+        }
+
         internal void Activate()
         {
             AssertCandidate();
@@ -574,7 +587,11 @@ namespace AtlassianPS
             AssertNotDisposed();
             Uri baseUri = ValidateEndpoint(uri, "uri");
             Hashtable requestHeaders = RequestHeaders.Copy(headers, false);
-            AssertNameAvailable(name);
+            Connection existing = Find(name);
+            if (existing != null && !existing.IsMadeFor(baseUri))
+            {
+                throw NameInUse(existing);
+            }
 
             // PowerShell passes $null to a String parameter as an empty string.
             if (String.IsNullOrEmpty(emailAddress))
@@ -636,7 +653,19 @@ namespace AtlassianPS
                 throw new InvalidOperationException("Validate the product endpoint and identity before registration.");
             }
 
-            AssertNameAvailable(candidate.Name);
+            // The same user signing in to the same endpoint again renews the connection, for example with a rotated token.
+            Connection existing = Find(candidate.Name);
+            if (existing != null)
+            {
+                if (!existing.IsSameSignIn(candidate))
+                {
+                    throw NameInUse(existing);
+                }
+
+                makeDefault = makeDefault || existing.IsDefault;
+                existing.Dispose();
+            }
+
             candidate.Activate();
             connections.Add(candidate);
             if (makeDefault || defaultConnection == null)
@@ -765,16 +794,12 @@ namespace AtlassianPS
             }
         }
 
-        private void AssertNameAvailable(String name)
+        private InvalidOperationException NameInUse(Connection existing)
         {
-            Connection existing = Find(name);
-            if (existing != null)
-            {
-                throw new InvalidOperationException(String.Format(
-                    "A {0} connection named '{1}' already exists. Choose another name, or disconnect '{1}' first.",
-                    Product,
-                    existing.Name));
-            }
+            return new InvalidOperationException(String.Format(
+                "A {0} connection named '{1}' already exists for another endpoint or user. Choose another name, or disconnect '{1}' first.",
+                Product,
+                existing.Name));
         }
 
         private void AssertOwned(Connection connection)

@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   Users manage connections through the product's own commands, such as `Connect-Jira`.
   Disconnecting also clears the headers and cookies of the connection's web session.
   The first connection of a product becomes its default; the deployment type is `Cloud`, `Server` or `Data Center` for every product.
+  Connecting again with the name, endpoint and user of an active connection replaces it; a name in use for another endpoint or user is an error.
   A connection made with a profile's custom headers returns them from `GetRequestHeaders()` only for requests to the scheme, host and port of the profile's endpoint.
 * Verbose parameter traces use the same private redaction helper as debug traces.
 * `about_AtlassianPS_Authentication` walks users through signing in, passing secrets, saving profiles, choosing a connection and routing headers, with diagrams.

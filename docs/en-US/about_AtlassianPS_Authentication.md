@@ -121,6 +121,9 @@ To change the default for the rest of the session, run `Select-JiraConnection la
 Selecting a default sends no request and writes no configuration.
 `Get-JiraConnection` lists the active connections.
 Names are unique within a product and are not case sensitive.
+Connecting again with the same name, site and user replaces the connection, for example after you rotate a token.
+The new connection stays the default if the old one was, and references to the old one stop working.
+A name in use for another site or user is an error.
 
 ### Disconnect
 
