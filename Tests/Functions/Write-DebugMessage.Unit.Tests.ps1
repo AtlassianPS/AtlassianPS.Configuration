@@ -24,6 +24,36 @@ Describe "Write-DebugMessage" -Tag Unit {
         Invoke-ExternalDebugMessage -Debug -Suppress 5>&1 | Should -BeNullOrEmpty
     }
 
+    It "names the parameter set that PowerShell selected for the piped input" {
+        function Invoke-ExternalParameterSet {
+            [CmdletBinding(DefaultParameterSetName = 'ByName')]
+            param(
+                [Parameter(ValueFromPipeline, ParameterSetName = 'ById')] [Int] $Id,
+                [Parameter(ValueFromPipeline, ParameterSetName = 'ByDate')] [DateTime] $Date,
+                [Parameter(ParameterSetName = 'ByName')] [String] $Name
+            )
+
+            process { Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters }
+        }
+
+        $messages = (Invoke-ExternalParameterSet -Name x -Debug 5>&1), (7 | Invoke-ExternalParameterSet -Debug 5>&1), ([DateTime]::Now | Invoke-ExternalParameterSet -Debug 5>&1)
+
+        $messages[0].Message | Should -Match 'PSBoundParameters: \(parameter set ByName\)'
+        $messages[1].Message | Should -Match 'PSBoundParameters: \(parameter set ById\)'
+        $messages[2].Message | Should -Match 'PSBoundParameters: \(parameter set ByDate\)'
+    }
+
+    It "names no parameter set for a caller that has none" {
+        function Invoke-ExternalWithoutSet {
+            [CmdletBinding()]
+            param([String] $Name)
+
+            Write-AtlassianDebugMessage -BoundParameters $PSBoundParameters
+        }
+
+        (Invoke-ExternalWithoutSet -Name x -Debug 5>&1).Message | Should -Not -Match 'parameter set'
+    }
+
     Context "external caller without -Cmdlet" {
         BeforeAll {
             function Invoke-ExternalPlainDebugMessage {

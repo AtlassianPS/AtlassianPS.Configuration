@@ -41,7 +41,8 @@
             $parameters = Protect-BoundParameter -BoundParameters $BoundParameters
             # One line per parameter: a table cuts or drops values to fit the console width.
             $lines = foreach ($entry in $parameters.GetEnumerator()) { "    $($entry.Key): $($entry.Value)" }
-            $Message = @('PSBoundParameters:') + $lines -join [Environment]::NewLine
+            $parameterSet = if ($Cmdlet -ne $PSCmdlet -and $Cmdlet.ParameterSetName -ne '__AllParameterSets') { " (parameter set $($Cmdlet.ParameterSetName))" }
+            $Message = @("PSBoundParameters:$parameterSet") + $lines -join [Environment]::NewLine
         }
 
         Format-MessageStyle -Message $Message -Cmdlet $Cmdlet | ForEach-Object { WriteVerbose $_ }
