@@ -53,6 +53,11 @@ Describe "Write-VerboseMessage" -Tag Unit {
             (Invoke-ExternalVerboseThroughHelper -Verbose 4>&1 | Out-String) | Should -Match 'helper-message'
         }
 
+        It "names the caller, and the advanced function behind a plain helper" {
+            (Invoke-ExternalPlainVerboseMessage -Verbose 4>&1 | Out-String) | Should -Match '\[Invoke-ExternalPlainVerboseMessage\]'
+            (Invoke-ExternalVerboseThroughHelper -Verbose 4>&1 | Out-String) | Should -Match '\[Invoke-ExternalVerboseThroughHelper\]'
+        }
+
         It "stays silent without -Verbose" {
             Invoke-ExternalPlainVerboseMessage 4>&1 | Should -BeNullOrEmpty
         }
