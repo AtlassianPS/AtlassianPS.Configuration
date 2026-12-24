@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 * Server profiles preserve header names such as `Keys`, numeric strings and names containing apostrophes across sessions.
 * Failed profile saves leave the active server list unchanged so you can retry the operation.
+* Debug and verbose messages name the calling function of another module without `-Cmdlet $PSCmdlet`.
 * Debug and verbose messages honor the calling command's switches across module boundaries.
   `Write-AtlassianDebugMessage` accepts its caller's `$PSCmdlet` as the second positional argument.
 * `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration` no longer repeat a rejected URL, which may contain credentials, in their error messages.

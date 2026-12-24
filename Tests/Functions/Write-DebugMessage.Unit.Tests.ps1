@@ -38,6 +38,10 @@ Describe "Write-DebugMessage" -Tag Unit {
             (Invoke-ExternalPlainDebugMessage -Debug 5>&1 | Out-String) | Should -Match 'plain-message'
         }
 
+        It "names the caller" {
+            (Invoke-ExternalPlainDebugMessage -Debug 5>&1 | Out-String) | Should -Match '\[Invoke-ExternalPlainDebugMessage\]'
+        }
+
         It "stays silent without -Debug" {
             Invoke-ExternalPlainDebugMessage 5>&1 | Should -BeNullOrEmpty
         }

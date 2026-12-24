@@ -114,7 +114,7 @@ Accept wildcard characters: False
 ### -Cmdlet
 
 Optional cmdlet context used for function-name formatting.
-Defaults to the caller's `$PSCmdlet` when called from an advanced function in this module; callers in other modules pass `-Cmdlet $PSCmdlet`.
+Defaults to the `$PSCmdlet` of the calling advanced function, also when it belongs to another module.
 In the Message parameter set, this is the second positional argument.
 
 ```yaml
