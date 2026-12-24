@@ -56,14 +56,16 @@ Describe 'AtlassianPS.Connection' -Tag Unit {
         $candidate.BaseUri.AbsoluteUri | Should -Be "https://api.atlassian.com/ex/confluence/$cloudId/wiki"
     }
 
-    It 'shows <Expected> for <Case>' -ForEach @(
-        @{ Case = 'a Cloud gateway, which names no site itself'; BaseUri = 'https://api.atlassian.com/ex/confluence/id/wiki'; CloudId = 'id'; Expected = 'https://example.atlassian.net/wiki' }
-        @{ Case = 'a server that reports another address'; BaseUri = 'https://staging.example.com/wiki'; CloudId = $null; Expected = 'https://staging.example.com/wiki' }
+    It 'keeps showing the address the user named after discovery: <Case>' -ForEach @(
+        @{ Case = 'Cloud API gateway'; BaseUri = 'https://api.atlassian.com/ex/confluence/id/wiki'; SiteUri = 'https://example.atlassian.net/wiki'; CloudId = 'id' }
+        @{ Case = 'site behind a custom domain'; BaseUri = 'https://another.atlassian.net/wiki'; SiteUri = 'https://example.atlassian.net/wiki'; CloudId = $null }
+        @{ Case = 'server that reports another address'; BaseUri = 'https://example.atlassian.net/wiki'; SiteUri = 'https://production.example.com/wiki'; CloudId = $null }
     ) {
-        $candidate.SetEndpoint($BaseUri, 'https://example.atlassian.net/wiki', $CloudId)
+        $candidate.SetEndpoint($BaseUri, $SiteUri, $CloudId)
 
-        "$candidate" | Should -Be "Confluence:test ($Expected)"
-        ($candidate | Format-Table | Out-String -Width 300) | Should -Match ([Regex]::Escape(" $Expected "))
+        $candidate.Uri.AbsoluteUri | Should -Be 'https://example.atlassian.net/wiki'
+        "$candidate" | Should -Be 'Confluence:test (https://example.atlassian.net/wiki)'
+        ($candidate | Format-Table | Out-String -Width 300) | Should -Match ' https://example\.atlassian\.net/wiki '
     }
 
     It 'rejects a new endpoint after validation' {

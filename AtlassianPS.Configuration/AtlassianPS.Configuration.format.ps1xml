@@ -70,7 +70,7 @@
                         <Label>User</Label>
                     </TableColumnHeader>
                     <TableColumnHeader>
-                        <Label>Site</Label>
+                        <Label>Uri</Label>
                     </TableColumnHeader>
                     <TableColumnHeader>
                         <Label>Authentication</Label>
@@ -92,7 +92,7 @@
                                 <PropertyName>Username</PropertyName>
                             </TableColumnItem>
                             <TableColumnItem>
-                                <ScriptBlock>if ($_.CloudId -and $_.SiteUri) { $_.SiteUri } else { $_.BaseUri }</ScriptBlock>
+                                <PropertyName>Uri</PropertyName>
                             </TableColumnItem>
                             <TableColumnItem>
                                 <PropertyName>AuthenticationMode</PropertyName>
