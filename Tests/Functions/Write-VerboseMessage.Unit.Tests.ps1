@@ -24,6 +24,20 @@ Describe "Write-VerboseMessage" -Tag Unit {
         Invoke-ExternalVerboseMessage -Verbose -Suppress 4>&1 | Should -BeNullOrEmpty
     }
 
+    It "names the parameter set of the caller" {
+        function Invoke-ExternalParameterSet {
+            [CmdletBinding(DefaultParameterSetName = 'ByName')]
+            param(
+                [Parameter(ParameterSetName = 'ByName')] [String] $Name,
+                [Parameter(ParameterSetName = 'ById')] [Int] $Id
+            )
+
+            Write-AtlassianVerboseMessage -BoundParameters $PSBoundParameters
+        }
+
+        (Invoke-ExternalParameterSet -Id 7 -Verbose 4>&1).Message | Should -Match 'PSBoundParameters: \(parameter set ById\)'
+    }
+
     Context "external caller without -Cmdlet" {
         BeforeAll {
             function Invoke-ExternalPlainVerboseMessage {

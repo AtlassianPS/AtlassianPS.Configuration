@@ -77,6 +77,7 @@ Describe "Protect-BoundParameter" -Tag Unit {
                 Count   = 7
                 Enabled = $true
                 Force   = [Switch]$false
+                Method  = [Microsoft.PowerShell.Commands.WebRequestMethod]::Get
                 Empty   = ''
                 Missing = $null
             }
@@ -86,7 +87,7 @@ Describe "Protect-BoundParameter" -Tag Unit {
             $sanitized | Should -BeOfType [System.Collections.Specialized.OrderedDictionary]
             [Object]::ReferenceEquals($sanitized, $parameters) | Should -BeFalse
             ($sanitized.Keys -join ',') | Should -Be ($parameters.Keys -join ',')
-            foreach ($key in 'Key', 'Count', 'Enabled', 'Force', 'Empty') {
+            foreach ($key in 'Key', 'Count', 'Enabled', 'Force', 'Method', 'Empty') {
                 $sanitized[$key] | Should -Be $parameters[$key]
                 $sanitized[$key].GetType() | Should -Be $parameters[$key].GetType()
             }

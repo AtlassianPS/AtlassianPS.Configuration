@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 * Explicit `-Verbose:$false` suppresses output in verbose-enabled callers and skips parameter formatting.
 * Debug and verbose parameter traces redact network-relative URI inputs.
 * Debug and verbose parameter traces write one line per parameter and list the valid header names of `-Headers`; only `Accept` and `Content-Type` show their values.
+* Debug and verbose parameter traces name the parameter set of a caller that has more than one, and show enum values, such as the HTTP method, instead of their type name.
 * Adopt the shared alpha/beta release route with optional source branch selection, exact candidate validation, and explicit major authorization.
 * Migrated build and test tooling to AtlassianPS.Standards 0.5.0 and Pester 6, with the Pester version pinned in `Tools/build.requirements.psd1` (AtlassianPS/AtlassianPS#12, @lipkau).
 
