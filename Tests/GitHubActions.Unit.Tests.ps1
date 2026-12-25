@@ -46,6 +46,7 @@ Describe 'GitHub Actions release contract' -Tag Unit {
         $script:continuousRelease | Should -Match '(?ms)workflow_run:.*?branches:\s*\[master\]'
         $script:continuousRelease | Should -Match 'uses:\s+AtlassianPS/AtlassianPS\.Standards/\.github/workflows/module_release\.yml@[0-9a-f]{40}'
         $script:continuousRelease | Should -Match 'module-name:\s+AtlassianPS\.Configuration'
+        $script:continuousRelease | Should -Match 'options: \[stable, alpha, beta\]'
         $script:continuousRelease | Should -Match 'release-impact:\s+\$\{\{\s*inputs\.release_impact\s*\}\}'
         $script:continuousRelease | Should -Match 'secrets:\s+inherit'
         $script:continuousRelease | Should -Not -Match '(?m)^  (prepare|publish):|Publish-Module|create-github-app-token|actions/download-artifact'
@@ -54,15 +55,6 @@ Describe 'GitHub Actions release contract' -Tag Unit {
     It 'removes the legacy tag-triggered release path' {
         Test-Path (Join-Path $script:projectRoot '.github/workflows/release.yml') | Should -BeFalse
         $script:continuousRelease | Should -Not -Match '(?m)^\s+tags:'
-    }
-
-    It 'serializes legacy and shared candidate publication from master' {
-        $legacy = Get-Content (Join-Path $script:projectRoot '.github/workflows/alpha_release.yml') -Raw
-
-        $script:continuousRelease | Should -Match 'options: \[stable, alpha, beta, legacy-alpha\]'
-        $script:continuousRelease | Should -Match "github.ref == 'refs/heads/master' && inputs.release_channel == 'legacy-alpha'"
-        $legacy | Should -Match 'group: continuous-release'
-        $legacy | Should -Match "(?ms)producer:.*?if: github.ref == 'refs/heads/master'"
     }
 
     It 'keeps source release notes empty and release build responsibilities focused' {
