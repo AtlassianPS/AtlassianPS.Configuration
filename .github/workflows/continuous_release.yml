@@ -8,20 +8,11 @@ on:
   workflow_dispatch:
     inputs:
       release_channel:
-        description: Shared stable/alpha/beta route or temporary legacy alpha
+        description: Release channel (alpha and beta publish a prerelease)
         required: true
         type: choice
         default: stable
-        options: [stable, alpha, beta, legacy-alpha]
-      configuration_sha:
-        description: Full reviewed Configuration SHA for alpha
-        type: string
-      jira_sha:
-        description: Full reviewed JiraPS SHA for alpha
-        type: string
-      alpha_version:
-        description: Exact major 0 alpha version
-        type: string
+        options: [stable, alpha, beta]
       release_impact:
         description: Release impact for the changes being packaged
         required: true
@@ -48,7 +39,6 @@ permissions:
 
 jobs:
   release:
-    if: github.event_name != 'workflow_dispatch' || inputs.release_channel != 'legacy-alpha'
     uses: AtlassianPS/AtlassianPS.Standards/.github/workflows/module_release.yml@4eb1c53a3fb15dcd27c05a2c7a8daabf96279d7b # v2.0.0
     with:
       module-name: AtlassianPS.Configuration
@@ -56,13 +46,4 @@ jobs:
       release-channel: ${{ inputs.release_channel || 'stable' }}
       prerelease-branch: ${{ inputs.prerelease_branch }}
       major-authorization: ${{ inputs.major_authorization }}
-    secrets: inherit
-
-  alpha:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.release_channel == 'legacy-alpha'
-    uses: ./.github/workflows/alpha_release.yml
-    with:
-      configuration_sha: ${{ inputs.configuration_sha }}
-      jira_sha: ${{ inputs.jira_sha }}
-      version: ${{ inputs.alpha_version }}
     secrets: inherit

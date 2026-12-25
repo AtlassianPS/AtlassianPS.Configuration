@@ -23,13 +23,5 @@ failures in a reviewed PR and dispatch a new version; never replace a tag or pac
 
 Dependencies install from stable releases only.
 
-Configuration retains its temporary route under the explicit `legacy-alpha` channel.
-That fallback uses the existing reviewed SHA and exact version inputs.
-
-The temporary JiraPS/Configuration helpers remain until
-the shared replacements pass acquisition and Cloud/Data Center integration tests
-and a compatible stable Configuration prerequisite is available. Preserve published
-packages, verification ledgers, and disposable configuration storage during cleanup.
-
 See the [shared ReleaseBlueprint](https://github.com/AtlassianPS/AtlassianPS.Standards/blob/master/docs/ReleaseBlueprint.md)
 for ordering, operator steps, provisioning examples, and recovery rules.
