@@ -30,7 +30,7 @@ Describe 'ConvertTo-ConfigurationText' -Tag Unit {
         }
 
         It 'round trips credentials without writing the password in plain text' {
-            $password = ConvertTo-SecureString 'sentinel' -AsPlainText -Force
+            $password = [Net.NetworkCredential]::new('', 'sentinel').SecurePassword
             $text = ConvertTo-ConfigurationText -InputObject @{ C = [PSCredential]::new('dom\u$er', $password); S = $password }
 
             $settings = Read-SettingText $text
