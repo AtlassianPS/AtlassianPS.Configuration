@@ -49,7 +49,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Fixed
 
 * Server profiles preserve header names such as `Keys`, numeric strings and names containing apostrophes across sessions.
-* A settings file with invalid characters or damaged encrypted values stops the import; before, the next save replaced the damaged values.
+* A settings file with damaged encrypted values stops the import; before, the next save replaced the damaged values.
 * Servers saved under other settings than `ServerList` lose the user information, query and fragment of their URI too.
 * Names with typographic quotes such as `’`, and user names with `$`, no longer make the settings file unreadable.
 * Lists inside lists keep their structure.
