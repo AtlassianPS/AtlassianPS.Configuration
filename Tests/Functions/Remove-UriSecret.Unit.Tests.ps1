@@ -17,6 +17,7 @@ Describe 'Remove-UriSecret' -Tag Unit {
             @{ Address = 'jira.example.com'; Expected = 'jira.example.com' }
             @{ Address = 'jira.example.com/jira?token=value#fragment'; Expected = 'jira.example.com/jira' }
             @{ Address = 'user@jira.example.com/jira'; Expected = 'jira.example.com/jira' }
+            @{ Address = 'user:password@jira.example.com:8443/jira?token=value'; Expected = 'jira.example.com:8443/jira' }
         ) {
             (Remove-UriSecret -Uri $Address).OriginalString | Should -BeExactly $Expected
         }

@@ -57,12 +57,12 @@ Describe 'ConvertTo-ConfigurationText' -Tag Unit {
             $server.Uri.UserInfo | Should -Be 'user:sentinel'
         }
 
-        It 'keeps the address of a server that was saved without a scheme' {
-            $server = [AtlassianPS.ServerData]@{ Id = 1; Name = 'old'; Type = 'Jira'; Uri = 'jira.example.com' }
+        It 'keeps the address <_> of a server that was saved without a scheme' -ForEach 'jira.example.com', 'jira.example.com:8443/jira' {
+            $server = [AtlassianPS.ServerData]@{ Id = 1; Name = 'old'; Type = 'Jira'; Uri = $_ }
 
             $settings = Read-SettingText (ConvertTo-ConfigurationText -InputObject @{ A = $server })
 
-            $settings.A.Uri.OriginalString | Should -BeExactly 'jira.example.com'
+            $settings.A.Uri.OriginalString | Should -BeExactly $_
         }
 
         # Only Windows encrypts the password; on Linux and macOS the text can be decoded.

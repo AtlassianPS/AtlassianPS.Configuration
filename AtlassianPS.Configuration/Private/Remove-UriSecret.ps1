@@ -20,7 +20,8 @@
         $Uri
     )
 
-    if (-not $Uri.IsAbsoluteUri) { return [Uri]($Uri.OriginalString -replace '[?#].*' -replace '^(//)?[^/]*@', '$1') }
+    # In user:password@host and host:port, .NET takes the part before the colon for the scheme and finds no host.
+    if (-not $Uri.IsAbsoluteUri -or -not $Uri.Host) { return [Uri]($Uri.OriginalString -replace '[?#].*' -replace '^(//)?[^/]*@', '$1') }
 
     $builder = [UriBuilder]::new($Uri)
     $builder.UserName = ''
