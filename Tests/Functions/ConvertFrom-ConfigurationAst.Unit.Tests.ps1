@@ -56,6 +56,7 @@ Q = 'two'
             @{ Name = 'a method call'; Text = "@{ A = [IO.File]::WriteAllText('{0}', 'x') }"; Line = 1 }
             @{ Name = 'a parameter without value'; Text = "@{`nA = (AtlassianPSMessageStyle -Indent 2 -TimeStamp) }"; Line = 2 }
             @{ Name = 'a parameter without value before another'; Text = "@{`nA = (AtlassianPSMessageStyle -TimeStamp -Indent 2) }"; Line = 2 }
+            @{ Name = 'a parameter joined to its value'; Text = "@{`nA = (AtlassianPSMessageStyle -TimeStamp:`$true) }"; Line = 2 }
             @{ Name = 'an unknown parameter'; Text = "@{`nA = (AtlassianPSServerData -Id 1 -Name a -Uri 'https://a.example' -Type Jira -Other 1) }"; Line = 2 }
             @{ Name = 'a common parameter'; Text = "@{`nA = (Guid '11111111-2222-3333-4444-555555555555' -OutVariable global:x) }"; Line = 2 }
             @{ Name = 'a surplus value'; Text = "@{`nA = (Guid '11111111-2222-3333-4444-555555555555' 'x') }"; Line = 2 }

@@ -48,8 +48,8 @@ being imported.
 ## Settings files
 
 The module needs no other module.
-It saves every change to the Enterprise file below and reads all three files when it is imported.
-A setting in a later file overrides the same setting in an earlier one; tables are merged.
+It saves to the Enterprise file below and reads all three files when it is imported.
+A setting in a later file overrides the same setting in an earlier one; tables and custom objects are merged.
 
 | Scope | Windows | Linux and macOS |
 |---|---|---|
@@ -60,6 +60,7 @@ A setting in a later file overrides the same setting in an earlier one; tables a
 In each folder, the file is `powershell/AtlassianPS/AtlassianPS.Configuration/Configuration.psd1`.
 
 The files hold values only; the module never runs commands from them.
+Credentials and secure strings stored as settings are encrypted on Windows only; on Linux and macOS, anyone who can read the file can decode them.
 If a file cannot be read, importing the module fails with its path, and the file stays as it is.
 
 # EXAMPLES

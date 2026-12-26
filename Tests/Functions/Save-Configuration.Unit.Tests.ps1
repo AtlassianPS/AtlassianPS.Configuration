@@ -80,6 +80,22 @@ Describe "Save-Configuration" -Tag Unit {
                 $after["ServerList"][0].Uri | Should -Be "https://atlassianps.org/"
             }
 
+            It "keeps the settings file when <Name> cannot be saved" -ForEach @(
+                @{ Name = 'a credential without a password'; Value = [PSCredential]::Empty }
+                @{ Name = 'an empty secure string'; Value = [SecureString]::new() }
+                @{ Name = 'a number that is not finite'; Value = [Double]::NaN }
+            ) {
+                Save-Configuration
+                $before = Get-Content -LiteralPath $script:SettingsFile -Raw
+                Mock Get-Configuration -ModuleName "AtlassianPS.Configuration" { @{ Foo = $Value } }
+
+                # The user's default, under which a cmdlet error does not stop the save by itself.
+                $ErrorActionPreference = 'Continue'
+
+                { Save-Configuration } | Should -Throw 'Cannot save the settings*'
+                Get-Content -LiteralPath $script:SettingsFile -Raw | Should -BeExactly $before
+            }
+
             It "exports an empty staged ServerList" {
                 Save-Configuration -ServerList ([System.Collections.Generic.List[AtlassianPS.ServerData]]::new())
                 $after = Import-ConfigurationFile -Path $script:SettingsFile

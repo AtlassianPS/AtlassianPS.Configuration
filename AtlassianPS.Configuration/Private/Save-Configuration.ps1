@@ -37,20 +37,23 @@
     begin {
         Write-Verbose "Function started"
 
-        $configuration = Get-Configuration -AsHashtable
-        $export = @{}
-        foreach ($key in $configuration.Keys) {
-            $export[$key] = $configuration[$key]
-        }
+        $export = Get-Configuration -AsHashtable
         if ($PSBoundParameters.ContainsKey('ServerList')) {
             $export["ServerList"] = $ServerList
         }
 
         $export["ServerList"] = [AtlassianPS.ServerData[]]@($export["ServerList"] | Where-Object { $_ })
 
+        # Reading the text back before writing keeps a value that cannot be loaded from replacing a good file.
+        try {
+            $text = ConvertTo-ConfigurationText -InputObject $export -ErrorAction Stop
+            $null = ConvertFrom-ConfigurationText -Text $text
+        }
+        catch { throw "Cannot save the settings, and the settings file stays as it is: $_" }
+
         # The calling command has already asked for confirmation.
         $null = New-Item -Path (Split-Path $script:SettingsFile) -ItemType Directory -Force -Confirm:$false -ErrorAction Stop
-        Set-Content -LiteralPath $script:SettingsFile -Value (ConvertTo-ConfigurationText -InputObject $export) -Encoding UTF8 -Confirm:$false -ErrorAction Stop
+        Set-Content -LiteralPath $script:SettingsFile -Value $text -Encoding UTF8 -Confirm:$false -ErrorAction Stop
 
         Write-Verbose "Function ended"
     }

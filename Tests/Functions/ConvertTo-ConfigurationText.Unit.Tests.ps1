@@ -57,7 +57,16 @@ Describe 'ConvertTo-ConfigurationText' -Tag Unit {
             $server.Uri.UserInfo | Should -Be 'user:sentinel'
         }
 
-        It 'round trips credentials without writing the password in plain text' {
+        It 'keeps the address of a server that was saved without a scheme' {
+            $server = [AtlassianPS.ServerData]@{ Id = 1; Name = 'old'; Type = 'Jira'; Uri = 'jira.example.com' }
+
+            $settings = Read-SettingText (ConvertTo-ConfigurationText -InputObject @{ A = $server })
+
+            $settings.A.Uri.OriginalString | Should -BeExactly 'jira.example.com'
+        }
+
+        # Only Windows encrypts the password; on Linux and macOS the text can be decoded.
+        It 'round trips credentials with an encoded password' {
             $password = [Net.NetworkCredential]::new('', 'sentinel').SecurePassword
             $text = ConvertTo-ConfigurationText -InputObject @{ C = [PSCredential]::new('dom\u$er', $password); S = $password }
 

@@ -12,5 +12,9 @@ Describe 'Remove-UriSecret' -Tag Unit {
 
             $uri.AbsoluteUri | Should -BeExactly 'https://jira.example.com:8443/jira'
         }
+
+        It 'returns an address without a scheme as it is' {
+            (Remove-UriSecret -Uri 'jira.example.com').OriginalString | Should -BeExactly 'jira.example.com'
+        }
     }
 }

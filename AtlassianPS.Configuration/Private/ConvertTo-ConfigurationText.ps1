@@ -50,7 +50,9 @@
         return "(AtlassianPSMessageStyle -Indent $($InputObject.Indent) -TimeStamp `$$($InputObject.TimeStamp) -BreadCrumbs `$$($InputObject.BreadCrumbs) -FunctionName `$$($InputObject.FunctionName))"
     }
     if ($InputObject -is [AtlassianPS.ServerData]) {
-        $text = "AtlassianPSServerData -Id $($InputObject.Id) -Name $(Format-Text $InputObject.Name) -Uri $(Format-Text (Remove-UriSecret -Uri $InputObject.Uri).AbsoluteUri) -Type '$($InputObject.Type)'"
+        $uri = Remove-UriSecret -Uri $InputObject.Uri
+        $address = if ($uri.IsAbsoluteUri) { $uri.AbsoluteUri } else { $uri.OriginalString }
+        $text = "AtlassianPSServerData -Id $($InputObject.Id) -Name $(Format-Text $InputObject.Name) -Uri $(Format-Text $address) -Type '$($InputObject.Type)'"
         if ($InputObject.Headers.PSBase.Count) {
             $text += " -Headers $(ConvertTo-ConfigurationText -InputObject $InputObject.Headers -Indent $Indent)"
         }

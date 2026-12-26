@@ -67,8 +67,7 @@
         if ($element -is [System.Management.Automation.Language.CommandParameterAst]) {
             if ($fieldName) { break }
             $fieldName = $element.ParameterName
-            if (-not $element.Argument) { continue }
-            $element = $element.Argument
+            continue
         }
         if (-not $fieldName) { $fieldName = $fields[$position++] }
         if ($fieldName -notin $fields) { throw "line $line has a value that '$typeName' does not support." }
@@ -88,8 +87,7 @@
             'AtlassianPSMessageStyle' { [AtlassianPS.MessageStyle]$data }
             'AtlassianPSServerData' {
                 # Older versions saved URIs with user information, queries and fragments; drop them before anything shows the profile.
-                $endpoint = $null
-                if ([Uri]::TryCreate($data['Uri'], [UriKind]::Absolute, [ref]$endpoint)) { $data['Uri'] = Remove-UriSecret -Uri $endpoint }
+                $data['Uri'] = Remove-UriSecret -Uri $data['Uri']
                 [AtlassianPS.ServerData]$data
             }
             'ConvertTo-SecureString' { ConvertTo-SecureString -String $data['EncryptedText'] -ErrorAction Stop }

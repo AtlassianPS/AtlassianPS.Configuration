@@ -16,5 +16,15 @@ Describe 'Merge-Hashtable' -Tag Unit {
             $base.Extra.Region, $base.Extra.Color | Should -Be 'EU', 'Blue'
             $base.List | Should -Be 3
         }
+
+        It 'merges custom objects and keeps their type name' {
+            $base = @{ A = [PSCustomObject]@{ PSTypeName = 'Example.Label'; Region = 'EU'; Inner = [PSCustomObject]@{ B = 1; C = 1 } } }
+
+            Merge-Hashtable -Base $base -Update @{ A = [PSCustomObject]@{ Color = 'Blue'; Inner = [PSCustomObject]@{ C = 2 } } }
+
+            $base.A.Region, $base.A.Color | Should -Be 'EU', 'Blue'
+            $base.A.Inner.B, $base.A.Inner.C | Should -Be 1, 2
+            $base.A.PSTypeNames[0] | Should -Be 'Example.Label'
+        }
     }
 }

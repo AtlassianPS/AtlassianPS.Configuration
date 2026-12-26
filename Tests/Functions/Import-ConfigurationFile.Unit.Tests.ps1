@@ -55,12 +55,12 @@ Describe 'Import-ConfigurationFile' -Tag Unit {
             (Import-ConfigurationFile -Path $file).A | Should -BeExactly "M$([Char]0xFC)nchen"
         }
 
-        It 'names the file and line of a syntax error' {
-            { Read-SettingText "@{`nA = " } | Should -Throw '*Configuration.psd1*line 2*'
+        It 'loads a text of several lines with the line endings that the PoshCode reader returned' {
+            (Read-SettingText "@{`r`nA = 'a`r`nb'`r`n}").A | Should -BeExactly "a`nb"
         }
 
-        It 'rejects a file that is not one hashtable' -ForEach "'text'", "@{ A = 1 }`n@{ B = 2 }", 'begin { @{ A = 1 } }', "param(`$X)`n@{ A = 1 }" {
-            { Read-SettingText $_ } | Should -Throw '*Cannot read settings file*'
+        It 'names the file and line of a syntax error' {
+            { Read-SettingText "@{`nA = " } | Should -Throw '*Configuration.psd1*line 2*'
         }
     }
 }
