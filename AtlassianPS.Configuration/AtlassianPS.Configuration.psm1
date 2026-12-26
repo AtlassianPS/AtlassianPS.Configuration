@@ -1,14 +1,4 @@
 ﻿#region Dependencies
-Import-Module Metadata -MinimumVersion 1.5.7 -MaximumVersion '1.*' -Global -ErrorAction Stop
-
-$incompatibleConfiguration = @(
-    Get-Module Configuration -All |
-        Where-Object { $_.Version -lt [Version]'1.6.0' -or $_.Version.Major -ne 1 }
-)
-if ($incompatibleConfiguration.Count) {
-    throw 'An incompatible Configuration dependency is loaded. Start a fresh process with Configuration >=1.6.0 within major 1.'
-}
-
 if (('AtlassianPS.ServerData' -as [Type]) -and -not ('AtlassianPS.HeadersTransformationAttribute' -as [Type])) {
     throw 'An older Configuration type assembly is loaded. Start a fresh PowerShell session before importing this version.'
 }
@@ -39,16 +29,6 @@ if ($PSVersionTable.PSVersion.Major -lt 5) {
 
 #endregion Dependencies
 
-if ($env:ATLASSIANPS_CONFIGURATION_ROOT) {
-    $configurationRoot = $env:ATLASSIANPS_CONFIGURATION_ROOT
-    if (-not [IO.Path]::IsPathRooted($configurationRoot)) { throw 'Configuration root must be an absolute disposable path.' }
-    $null = New-Item -Path $configurationRoot -ItemType Directory -Force
-    if ((Get-Module Configuration).PrivateData.AtlassianPSTestRoot -ne $configurationRoot) {
-        Import-Module Configuration -MinimumVersion 1.6.0 -MaximumVersion '1.*' -Global -Force -ArgumentList @{}, $configurationRoot, $configurationRoot, $configurationRoot -ErrorAction Stop
-        (Get-Module Configuration).PrivateData.AtlassianPSTestRoot = $configurationRoot
-    }
-}
-
 #region ModuleConfig
 # One AtlassianPS.ConnectionRegistry per product; module scope keeps connections per runspace and per import.
 $script:ConnectionRegistries = @{}
@@ -59,79 +39,6 @@ $ExecutionContext.SessionState.Module.OnRemove = {
     }
 
     $script:ConnectionRegistries.Clear()
-}
-
-# Add our own Converters for serialization
-Add-MetadataConverter @{
-    [AtlassianPS.MessageStyle] = {
-        "AtlassianPSMessageStyle -Indent {0} -TimeStamp {1} -BreadCrumbs {2} -FunctionName {3}" -f (ConvertTo-Metadata $_.Indent),
-        (ConvertTo-Metadata $_.TimeStamp),
-        (ConvertTo-Metadata $_.BreadCrumbs),
-        (ConvertTo-Metadata $_.FunctionName)
-    }
-    AtlassianPSMessageStyle    = {
-        param(
-            $Indent,
-
-            $TimeStamp,
-
-            $BreadCrumbs,
-
-            $FunctionName
-        )
-
-        [AtlassianPS.MessageStyle]$PSBoundParameters
-    }
-    [AtlassianPS.ServerData]   = {
-        $metadata = "AtlassianPSServerData -Id {0} -Name {1} -Uri {2} -Type {3}" -f $_.Id,
-        (ConvertTo-Metadata $_.Name),
-        (ConvertTo-Metadata $_.Uri.AbsoluteUri),
-        (ConvertTo-Metadata $_.Type.ToString())
-        # ConvertTo-Metadata on the whole table reads .Keys, which a header named Keys shadows,
-        # writes names without escaping apostrophes, and leaves numeric names unquoted, so they load as numbers.
-        $headers = @(
-            $_.Headers.GetEnumerator() | Sort-Object Key | ForEach-Object {
-                "{0} = {1}" -f (ConvertTo-Metadata ([String]$_.Key)), (ConvertTo-Metadata ([String]$_.Value))
-            }
-        )
-        if ($headers.Count) {
-            $metadata += " -Headers @{ $($headers -join '; ') }"
-        }
-        $metadata
-    }
-    AtlassianPSServerData      = {
-        # Files saved by 0.2.x pass -Headers too; ServerData drops the ones that carry credentials.
-        param(
-            $Id,
-
-            $Name,
-
-            $Uri,
-
-            $Type,
-
-            $Headers
-        )
-
-        # Older versions saved URIs with user information, queries and fragments; drop them before anything shows the profile.
-        $endpoint = $null
-        if ([Uri]::TryCreate($Uri, [UriKind]::Absolute, [ref]$endpoint)) {
-            $profileUri = [UriBuilder]::new($endpoint)
-            $profileUri.UserName = ''
-            $profileUri.Password = ''
-            $profileUri.Query = ''
-            $profileUri.Fragment = ''
-            $Uri = $profileUri.Uri
-        }
-
-        [AtlassianPS.ServerData]@{
-            Id      = $Id
-            Name    = $Name
-            Uri     = $Uri
-            Type    = $Type
-            Headers = $Headers
-        }
-    }
 }
 
 #region LoadFunctions
@@ -165,10 +72,16 @@ foreach ($file in @($PublicFunctions + $PrivateFunctions)) {
 Export-ModuleMember -Function $PublicFunctions.BaseName -Alias *
 #endregion LoadFunctions
 
-# Load configuration using
-# https://github.com/PoshCode/Configuration
-[Hashtable]$script:Configuration = Import-Configuration -CompanyName "AtlassianPS" -Name "AtlassianPS.Configuration"
-if (-not $script:Configuration) { $script:Configuration = @{} }
+# Later files override the settings of earlier ones.
+[Hashtable]$script:Configuration = Import-ConfigurationFile -Path "$PSScriptRoot/Configuration.psd1"
+foreach ($scope in 'Machine', 'Enterprise', 'User') {
+    $path = Get-ConfigurationPath -Scope $scope
+    if (Test-Path -LiteralPath $path) {
+        foreach ($entry in (Import-ConfigurationFile -Path $path).GetEnumerator()) {
+            $script:Configuration[$entry.Key] = $entry.Value
+        }
+    }
+}
 if (-not $script:Configuration.ContainsKey("ServerList")) {
     $script:Configuration.Add("ServerList", [System.Collections.Generic.List[AtlassianPS.ServerData]]::new())
 }

@@ -40,12 +40,18 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Removed
 
+* The dependency on the third-party modules `Configuration` and `Metadata`.
+  Settings files keep their location and format, and existing files still load.
+  A settings file can hold only values: `Join-Path`, `Split-Path`, `ConvertFrom-StringData` and variables such as `$PSScriptRoot` in a file edited by hand are errors.
+  A table that several settings files define is taken whole from the last one instead of being merged.
 * The `-Session` parameter of `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration`, and the `Session` and `Certificate` properties of `AtlassianPS.ServerData`.
   Supply authentication when connecting with the product module.
 
 ### Fixed
 
 * Server profiles preserve header names such as `Keys`, numeric strings and names containing apostrophes across sessions.
+* Names with typographic quotes such as `’`, and user names with `$`, no longer make the settings file unreadable.
+* Lists inside lists keep their structure.
 * Failed profile saves leave the active server list unchanged so you can retry the operation.
 * Debug and verbose messages name the calling function of another module without `-Cmdlet $PSCmdlet`.
 * Debug and verbose messages honor the calling command's switches across module boundaries.

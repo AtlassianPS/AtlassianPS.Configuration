@@ -13,15 +13,8 @@ Describe "Save-Configuration" -Tag Unit {
             Mock Write-DebugMessage -ModuleName "AtlassianPS.Configuration" {}
             Mock Write-Verbose -ModuleName "AtlassianPS.Configuration" {}
 
-            function ExportConfiguration {
-                param($InputObject)
-                $InputObject
-            }
-            Mock Import-MqcnAlias -ModuleName "AtlassianPS.Configuration" {}
-            Mock ExportConfiguration -ModuleName "AtlassianPS.Configuration" {
-                param($InputObject)
-                $InputObject
-            }
+            $script:settingsFile = Join-Path $TestDrive 'new/Configuration.psd1'
+            Mock Get-ConfigurationPath -ModuleName "AtlassianPS.Configuration" { $script:settingsFile }
 
             Mock Get-Configuration -ModuleName "AtlassianPS.Configuration" {
                 @{
@@ -53,14 +46,9 @@ Describe "Save-Configuration" -Tag Unit {
                 { Save-Configuration } | Should -Not -Throw
             }
 
-            It "uses the Configuration module to export the data" {
-                Save-Configuration
-
-                Should -Invoke "ExportConfiguration" -ModuleName "AtlassianPS.Configuration" -Exactly -Times 1 -Scope It
-            }
-
             It "exports all keys in the configuration" {
-                $after = Save-Configuration
+                Save-Configuration
+                $after = Import-ConfigurationFile -Path $script:settingsFile
 
                 $after["Foo"] | Should -Not -BeNullOrEmpty
                 $after["Foo"] | Should -BeOfType [String]
@@ -79,7 +67,8 @@ Describe "Save-Configuration" -Tag Unit {
                     Type = "Jira"
                 }
 
-                $after = Save-Configuration -ServerList $staged
+                Save-Configuration -ServerList $staged
+                $after = Import-ConfigurationFile -Path $script:settingsFile
 
                 $after["Foo"] | Should -Be "lorem ipsum"
                 $after["ServerList"] | Should -HaveCount 1
@@ -88,7 +77,8 @@ Describe "Save-Configuration" -Tag Unit {
             }
 
             It "exports an empty staged ServerList" {
-                $after = Save-Configuration -ServerList ([System.Collections.Generic.List[AtlassianPS.ServerData]]::new())
+                Save-Configuration -ServerList ([System.Collections.Generic.List[AtlassianPS.ServerData]]::new())
+                $after = Import-ConfigurationFile -Path $script:settingsFile
 
                 $after["ServerList"] | Should -BeNullOrEmpty
             }

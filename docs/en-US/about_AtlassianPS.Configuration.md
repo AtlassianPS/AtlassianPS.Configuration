@@ -45,11 +45,22 @@ This module stores the latest configuration in memory to disk.
 By doing so, the module is able to retrieve the last known configuration when
 being imported.
 
-> AtlassianPS.Configuration uses
-> [PoshCode/Configuration](https://github.com/PoshCode/Configuration) for importing and
-> exporting the configuration.  
-> Where the configuration is exported and how the configuration is imported is
-> described [here](https://github.com/PoshCode/Configuration#how-it-works)
+## Settings files
+
+The module needs no other module.
+It saves every change to the Enterprise file below and reads all three files when it is imported.
+A setting in a later file overrides the same setting in an earlier one.
+
+| Scope | Windows | Linux and macOS |
+|---|---|---|
+| Machine | `%ProgramData%` | second existing folder in `$XDG_CONFIG_DIRS`, or `/etc/xdg` |
+| Enterprise | `%AppData%` | first folder in `$XDG_CONFIG_DIRS`, or `~/.local/share` |
+| User | `%LocalAppData%` | `$XDG_CONFIG_HOME`, or `~/.config` |
+
+In each folder, the file is `powershell/AtlassianPS/AtlassianPS.Configuration/Configuration.psd1`.
+
+The files hold values only; the module never runs commands from them.
+If a file cannot be read, importing the module fails with the path and line, and the file stays as it is.
 
 # EXAMPLES
 

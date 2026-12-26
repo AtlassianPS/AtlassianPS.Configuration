@@ -33,7 +33,7 @@ Instruction-only changes may be skipped by CI path filters; run local validation
 
 - Keep persisted key semantics backward compatible (`Message`, `ServerList`).
 - Keep `ServerList` entries compatible with `[AtlassianPS.ServerData]`.
-- Preserve metadata converter contracts used by `Import-Configuration` / `Export-Configuration`.
+- Keep reading the type names that older versions wrote to settings files, in `ConvertFrom-ConfigurationAst`.
 - Persist updates through `Save-Configuration` (which strips user information, queries and fragments from `ServerList[].Uri` intentionally).
 - Do not introduce direct ad-hoc writes to user configuration files.
 

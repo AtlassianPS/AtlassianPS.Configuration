@@ -25,8 +25,7 @@ Add-AtlassianServerConfiguration [-Uri] <Uri> [[-Name] <String>]
 This function allows for several Server object to be stored in memory.
 Stored servers are used by the commands in order to know with what server to communicate.
 
-The stored servers can be exported to file with [Export-Configuration](https://github.com/PoshCode/Configuration).  
-_Exported servers will be imported automatically when the module is loaded._
+The command saves the servers to a file, and importing the module loads them again.
 
 ## EXAMPLES
 
@@ -171,5 +170,3 @@ For more information, see about_CommonParameters
 [Get-ServerConfiguration](../Get-ServerConfiguration/)
 
 [Remove-ServerConfiguration](../Remove-ServerConfiguration/)
-
-[Export-Configuration](https://github.com/PoshCode/Configuration)

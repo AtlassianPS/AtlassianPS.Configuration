@@ -126,5 +126,3 @@ For more information, see about_CommonParameters
 [Set-ServerConfiguration](../Set-ServerConfiguration/)
 
 [Remove-ServerConfiguration](../Remove-ServerConfiguration/)
-
-[Export-Configuration](https://github.com/PoshCode/Configuration)

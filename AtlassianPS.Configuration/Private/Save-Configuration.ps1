@@ -4,7 +4,7 @@
         Saves configuration with nonsecret copies of server profiles.
 
     .DESCRIPTION
-        Exports the current configuration through the Configuration module.
+        Writes the current configuration to the settings file of the Enterprise scope.
         Saves copies of the ServerList entries without URI user information, queries and fragments.
         Custom headers are saved as they are; ServerData already rejects the ones that carry credentials.
         Live server objects keep their original URIs.
@@ -37,8 +37,6 @@
     begin {
         Write-Verbose "Function started"
 
-        Import-MqcnAlias -Alias "ExportConfiguration" -Command "Configuration\Export-Configuration"
-
         $configuration = Get-Configuration -AsHashtable
         $export = @{}
         foreach ($key in $configuration.Keys) {
@@ -52,16 +50,10 @@
         foreach ($server in @($export["ServerList"])) {
             if (-not $server) { continue }
 
-            $profileUri = [UriBuilder]::new($server.Uri)
-            $profileUri.UserName = ''
-            $profileUri.Password = ''
-            $profileUri.Query = ''
-            $profileUri.Fragment = ''
-
             $profile = [AtlassianPS.ServerData]@{
                 Id      = $server.Id
                 Name    = $server.Name
-                Uri     = $profileUri.Uri
+                Uri     = Remove-UriSecret -Uri $server.Uri
                 Type    = $server.Type
                 Headers = $server.Headers
             }
@@ -69,7 +61,10 @@
         }
         $export["ServerList"] = $savedServers
 
-        ExportConfiguration -InputObject $export -ErrorAction Stop 3>$null
+        $path = Get-ConfigurationPath -Scope Enterprise
+        # The calling command has already asked for confirmation.
+        $null = New-Item -Path (Split-Path $path) -ItemType Directory -Force -Confirm:$false -ErrorAction Stop
+        Set-Content -LiteralPath $path -Value (ConvertTo-ConfigurationText -InputObject $export) -Encoding UTF8 -Confirm:$false -ErrorAction Stop
 
         Write-Verbose "Function ended"
     }
