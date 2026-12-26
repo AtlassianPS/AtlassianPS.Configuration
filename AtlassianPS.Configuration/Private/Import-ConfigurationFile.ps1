@@ -39,7 +39,7 @@
     # Allowing only the syntax of values keeps everything else, such as redirections and traps, from being ignored.
     $supportedSyntax = 'ScriptBlock', 'NamedBlock', 'StatementBlock', 'Pipeline', 'CommandExpression', 'ParenExpression', 'Hashtable', 'ArrayLiteral',
     'ArrayExpression', 'StringConstantExpression', 'ConstantExpression', 'VariableExpression', 'Command', 'CommandParameter'
-    $unsupported = $ast.Find({ ($args[0].GetType().Name -replace 'Ast$') -notin $supportedSyntax }, $true)
+    $unsupported = $ast.Find({ ($args[0].GetType().Name -replace 'Ast$') -notin $supportedSyntax -or $args[0].Background }, $true)
     if ($unsupported) {
         throw "Cannot read settings file '$Path': line $($unsupported.Extent.StartLineNumber) holds an expression instead of a value."
     }

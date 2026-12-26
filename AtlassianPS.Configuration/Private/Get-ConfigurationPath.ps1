@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         The module saves to the Enterprise scope and reads all three.
-        The locations are the ones of the PoshCode Configuration module, which wrote these files up to version 0.2.
+        The locations are the ones of the PoshCode Configuration module, which wrote these files before version 0.3.0.
 
     .EXAMPLE
         Get-ConfigurationPath -Scope Enterprise

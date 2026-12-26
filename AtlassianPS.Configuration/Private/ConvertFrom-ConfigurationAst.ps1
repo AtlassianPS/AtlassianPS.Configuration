@@ -103,6 +103,7 @@
             'AtlassianPSMessageStyle' { [AtlassianPS.MessageStyle]$data }
             'AtlassianPSServerData' {
                 # Older versions saved URIs with user information, queries and fragments; drop them before anything shows the profile.
+                if ($data['Headers'] -and $data['Headers'] -isnot [Hashtable]) { throw 'the Headers of a server are not a hashtable.' }
                 $endpoint = $null
                 if ([Uri]::TryCreate($data['Uri'], [UriKind]::Absolute, [ref]$endpoint)) { $data['Uri'] = Remove-UriSecret -Uri $endpoint }
                 [AtlassianPS.ServerData]$data
