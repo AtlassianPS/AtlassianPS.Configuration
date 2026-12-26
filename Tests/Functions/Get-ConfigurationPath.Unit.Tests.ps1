@@ -14,7 +14,7 @@ Describe 'Get-ConfigurationPath' -Tag Unit {
                 $script:saved[$name] = [Environment]::GetEnvironmentVariable($name)
                 [Environment]::SetEnvironmentVariable($name, $null)
             }
-            $script:file = [IO.Path]::Combine('powershell', 'AtlassianPS', 'AtlassianPS.Configuration', 'Configuration.psd1')
+            $script:file = 'powershell/AtlassianPS/AtlassianPS.Configuration/Configuration.psd1'
         }
         AfterEach {
             foreach ($name in $script:saved.Keys) { [Environment]::SetEnvironmentVariable($name, $script:saved[$name]) }

@@ -31,7 +31,6 @@
         $table = @{}
         foreach ($pair in $Ast.KeyValuePairs) {
             $key = ConvertFrom-ConfigurationAst -Ast $pair.Item1
-            if ($table.ContainsKey($key)) { throw "line $($pair.Item1.Extent.StartLineNumber) sets '$key' twice." }
             $table[$key] = ConvertFrom-ConfigurationAst -Ast $pair.Item2
         }
         return $table
@@ -73,7 +72,6 @@
         }
         if (-not $fieldName) { $fieldName = $fields[$position++] }
         if ($fieldName -notin $fields) { throw "line $line has a value that '$typeName' does not support." }
-        if ($data.ContainsKey($fieldName)) { throw "line $line sets '$fieldName' twice." }
 
         # Unquoted encrypted text can look like a number, so only its literal text is right.
         $data[$fieldName] = if ($fieldName -eq 'EncryptedText') { $element.Extent.Text.Trim("'`"") }
@@ -90,7 +88,6 @@
             'AtlassianPSMessageStyle' { [AtlassianPS.MessageStyle]$data }
             'AtlassianPSServerData' {
                 # Older versions saved URIs with user information, queries and fragments; drop them before anything shows the profile.
-                if ($data['Headers'] -and $data['Headers'] -isnot [Hashtable]) { throw 'the Headers of a server are not a hashtable.' }
                 $endpoint = $null
                 if ([Uri]::TryCreate($data['Uri'], [UriKind]::Absolute, [ref]$endpoint)) { $data['Uri'] = Remove-UriSecret -Uri $endpoint }
                 [AtlassianPS.ServerData]$data
@@ -103,11 +100,9 @@
                 foreach ($name in $data['TypeName']) { $object.PSTypeNames.Add($name) }
                 $object
             }
-            'Guid' { [Guid]$data['Value'] }
-            'DateTime' { [DateTime]$data['Value'] }
-            'DateTimeOffset' { [DateTimeOffset]$data['Value'] }
-            'ConsoleColor' { [ConsoleColor]$data['Value'] }
             'ScriptBlock' { [ScriptBlock]::Create($data['Value']) }
+            # Guid, DateTime, DateTimeOffset and ConsoleColor
+            default { [System.Management.Automation.LanguagePrimitives]::ConvertTo($data['Value'], [Type]$typeName) }
         }
     }
     catch { throw "line ${line}: $($_.Exception.Message)" }

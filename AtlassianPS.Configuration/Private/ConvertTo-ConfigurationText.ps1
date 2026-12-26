@@ -34,9 +34,7 @@
 
     if ($null -eq $InputObject) { return "''" }
     if ($InputObject -is [Boolean] -or $InputObject -is [Switch]) { return "`$$([Boolean]$InputObject)" }
-    foreach ($numberType in [Byte], [Int16], [Int32], [Int64], [UInt32], [Double], [Decimal]) {
-        if ($InputObject -is $numberType) { return "$InputObject" }
-    }
+    if ($InputObject.GetType() -in [Byte], [Int16], [Int32], [Int64], [UInt32], [Double], [Decimal]) { return "$InputObject" }
 
     if ($InputObject -is [System.Collections.IDictionary]) {
         # Reading .Keys would return the value of an entry with that name.
@@ -59,10 +57,8 @@
         return "($text)"
     }
 
-    if ($InputObject -is [Guid]) { return "(Guid '$InputObject')" }
-    if ($InputObject -is [DateTime]) { return "(DateTime '$($InputObject.ToString('o'))')" }
-    if ($InputObject -is [DateTimeOffset]) { return "(DateTimeOffset '$($InputObject.ToString('o'))')" }
-    if ($InputObject -is [ConsoleColor]) { return "(ConsoleColor '$InputObject')" }
+    if ($InputObject.GetType() -in [Guid], [ConsoleColor]) { return "($($InputObject.GetType().Name) '$InputObject')" }
+    if ($InputObject.GetType() -in [DateTime], [DateTimeOffset]) { return "($($InputObject.GetType().Name) '$($InputObject.ToString('o'))')" }
     if ($InputObject -is [ScriptBlock]) { return "(ScriptBlock $(Format-Text $InputObject))" }
     if ($InputObject -is [System.Security.SecureString]) { return "(ConvertTo-SecureString '$(ConvertFrom-SecureString $InputObject)')" }
     if ($InputObject -is [PSCredential]) {

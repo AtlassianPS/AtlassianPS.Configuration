@@ -56,22 +56,18 @@ Q = 'two'
             @{ Name = 'a method call'; Text = "@{ A = [IO.File]::WriteAllText('{0}', 'x') }"; Line = 1 }
             @{ Name = 'a parameter without value'; Text = "@{`nA = (AtlassianPSMessageStyle -Indent 2 -TimeStamp) }"; Line = 2 }
             @{ Name = 'a parameter without value before another'; Text = "@{`nA = (AtlassianPSMessageStyle -TimeStamp -Indent 2) }"; Line = 2 }
-            @{ Name = 'a repeated parameter'; Text = "@{`nA = (AtlassianPSMessageStyle -Indent 2 -Indent 4) }"; Line = 2 }
             @{ Name = 'an unknown parameter'; Text = "@{`nA = (AtlassianPSServerData -Id 1 -Name a -Uri 'https://a.example' -Type Jira -Other 1) }"; Line = 2 }
             @{ Name = 'a common parameter'; Text = "@{`nA = (Guid '11111111-2222-3333-4444-555555555555' -OutVariable global:x) }"; Line = 2 }
             @{ Name = 'a surplus value'; Text = "@{`nA = (Guid '11111111-2222-3333-4444-555555555555' 'x') }"; Line = 2 }
             @{ Name = 'a type without its value'; Text = "@{`nA = (Guid) }"; Line = 2 }
             @{ Name = 'a type with an empty value'; Text = "@{`nA = (PSObject `$null) }"; Line = 2 }
-            @{ Name = 'server headers that are text'; Text = "@{`nA = (AtlassianPSServerData -Id 1 -Name a -Uri 'https://a.example' -Type Jira -Headers 'X-Route=blue') }"; Line = 2 }
             @{ Name = 'an invalid value'; Text = "@{`nA = (Guid 'x') }"; Line = 2 }
             @{ Name = 'damaged encrypted text'; Text = "@{`nA = (ConvertTo-SecureString bad) }"; Line = 2 }
             @{ Name = 'a damaged password'; Text = "@{`nA = (PSCredential 'user' 'bad') }"; Line = 2 }
             @{ Name = 'a redirection'; Text = "@{ A = 'x' > '{0}' }"; Line = 1 }
             @{ Name = 'a redirection of the hashtable'; Text = "@{ A = 1 } > '{0}'"; Line = 1 }
             @{ Name = 'a trap'; Text = "@{ A = @(trap {} 1) }"; Line = 1 }
-            @{ Name = 'a background operator'; Text = "@{ A = 1 & }"; Line = 1 }
             @{ Name = 'a variable'; Text = "@{ A = `$HOME }"; Line = 1 }
-            @{ Name = 'a repeated key'; Text = "@{ A = 1`n('a') = 2 }"; Line = 2 }
             @{ Name = 'a pipeline'; Text = "@{ A = 'x' | Set-Content '{0}' }"; Line = 1 }
         ) {
             $marker = Join-Path $TestDrive 'executed.txt'

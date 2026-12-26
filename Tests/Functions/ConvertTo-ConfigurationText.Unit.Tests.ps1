@@ -25,6 +25,9 @@ Describe 'ConvertTo-ConfigurationText' -Tag Unit {
             @{ Name = 'a list with one list'; Value = @(, @(1, 2)) }
             @{ Name = 'a list with an empty list'; Value = @(, @()) }
             @{ Name = 'a time'; Value = [DateTimeOffset]'2026-01-02T03:04:05+02:00' }
+            @{ Name = 'a date'; Value = [DateTime]'2026-01-02T03:04:05' }
+            @{ Name = 'a GUID'; Value = [Guid]'11111111-2222-3333-4444-555555555555' }
+            @{ Name = 'a color'; Value = [ConsoleColor]::Red }
         ) {
             $settings = Read-SettingText (ConvertTo-ConfigurationText -InputObject @{ "k'ey" = $Value })
 

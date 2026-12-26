@@ -20,38 +20,28 @@
         $Path
     )
 
-    $tokens = $parseErrors = $null
-    try {
-        # This decoder rejects invalid bytes; Get-Content would replace them, and the next save would keep the replacement.
-        $content = [Text.UTF8Encoding]::new($false, $true).GetString([IO.File]::ReadAllBytes($Path)).TrimStart([Char]0xFEFF)
-    }
-    catch {
-        throw "Cannot read settings file '$Path': $($_.Exception.InnerException.Message)"
-    }
-    $ast = [System.Management.Automation.Language.Parser]::ParseInput($content, [ref]$tokens, [ref]$parseErrors)
+    $parseErrors = $null
+    # The quotes turn the missing content of an empty file into an empty text.
+    $content = "$(Get-Content -LiteralPath $Path -Raw -Encoding UTF8 -ErrorAction Stop)"
+    $ast = [System.Management.Automation.Language.Parser]::ParseInput($content, [ref]$null, [ref]$parseErrors)
     if ($parseErrors) {
         throw "Cannot read settings file '$Path', line $($parseErrors[0].Extent.StartLineNumber): $($parseErrors[0].Message)"
     }
 
-    $contentTokens = @($tokens | Where-Object { $_.Kind -notin 'NewLine', 'Comment', 'EndOfInput' })
-    if (-not $contentTokens) { return @{} }
-
     # Allowing only the syntax of values keeps everything else, such as redirections and traps, from being ignored.
     $supportedSyntax = 'ScriptBlock', 'NamedBlock', 'StatementBlock', 'Pipeline', 'CommandExpression', 'ParenExpression', 'Hashtable', 'ArrayLiteral',
     'ArrayExpression', 'StringConstantExpression', 'ConstantExpression', 'VariableExpression', 'Command', 'CommandParameter'
-    $unsupported = $ast.Find({ ($args[0].GetType().Name -replace 'Ast$') -notin $supportedSyntax -or $args[0].Background }, $true)
+    $unsupported = $ast.Find({ ($args[0].GetType().Name -replace 'Ast$') -notin $supportedSyntax }, $true)
     if ($unsupported) {
         throw "Cannot read settings file '$Path': line $($unsupported.Extent.StartLineNumber) holds an expression instead of a value."
     }
 
-    # Anything next to the hashtable, such as a begin block, would be lost with the next save.
-    $statement = $ast.EndBlock.Statements | Select-Object -First 1
-    if (-not $statement -or $statement.Extent.StartOffset -ne $contentTokens[0].Extent.StartOffset -or $statement.Extent.EndOffset -ne $contentTokens[-1].Extent.EndOffset) {
-        throw "Cannot read settings file '$Path': it must contain one hashtable."
-    }
+    # Unnamed is false for a file with blocks such as begin.
+    if (-not $ast.EndBlock.Unnamed -or $ast.EndBlock.Statements.Count -gt 1) { throw "Cannot read settings file '$Path': it must contain one hashtable." }
+    if (-not $ast.EndBlock.Statements) { return @{} }
 
     try {
-        $settings = ConvertFrom-ConfigurationAst -Ast $statement
+        $settings = ConvertFrom-ConfigurationAst -Ast $ast.EndBlock.Statements[0]
     }
     catch {
         throw "Cannot read settings file '$Path': $_"

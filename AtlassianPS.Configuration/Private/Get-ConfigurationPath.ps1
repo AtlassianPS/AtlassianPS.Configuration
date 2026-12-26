@@ -23,10 +23,10 @@
 
     if ($env:ATLASSIANPS_CONFIGURATION_ROOT) {
         $root = $env:ATLASSIANPS_CONFIGURATION_ROOT
-        if (-not [IO.Path]::IsPathRooted($root)) { throw 'Configuration root must be an absolute disposable path.' }
+        if (-not (Split-Path $root -IsAbsolute)) { throw 'Configuration root must be an absolute disposable path.' }
     }
     elseif ($IsLinux -or $IsMacOS) {
-        $configDirs = @("$env:XDG_CONFIG_DIRS" -split [IO.Path]::PathSeparator)
+        $configDirs = @("$env:XDG_CONFIG_DIRS" -split ':')
         $root = switch ($Scope) {
             'Machine' { @($configDirs | Where-Object { $_ -and (Test-Path -LiteralPath $_) })[1] }
             'Enterprise' { $configDirs[0] }
@@ -42,5 +42,5 @@
         if (-not $root) { $root = [Environment]::GetFolderPath($folder) }
     }
 
-    [IO.Path]::Combine($root, 'powershell', 'AtlassianPS', 'AtlassianPS.Configuration', 'Configuration.psd1')
+    Join-Path $root 'powershell/AtlassianPS/AtlassianPS.Configuration/Configuration.psd1'
 }
