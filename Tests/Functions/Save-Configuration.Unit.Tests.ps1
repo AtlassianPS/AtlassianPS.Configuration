@@ -13,8 +13,8 @@ Describe "Save-Configuration" -Tag Unit {
             Mock Write-DebugMessage -ModuleName "AtlassianPS.Configuration" {}
             Mock Write-Verbose -ModuleName "AtlassianPS.Configuration" {}
 
-            $script:settingsFile = Join-Path $TestDrive 'new/Configuration.psd1'
-            Mock Get-ConfigurationPath -ModuleName "AtlassianPS.Configuration" { $script:settingsFile }
+            $script:originalSettingsFile = $script:SettingsFile
+            $script:SettingsFile = Join-Path $TestDrive 'new/Configuration.psd1'
 
             Mock Get-Configuration -ModuleName "AtlassianPS.Configuration" {
                 @{
@@ -39,6 +39,10 @@ Describe "Save-Configuration" -Tag Unit {
             #endregion Mocking
         }
 
+        AfterEach {
+            $script:SettingsFile = $script:originalSettingsFile
+        }
+
         Context "Sanity checking" { }
 
         Context "Behavior checking" {
@@ -48,7 +52,7 @@ Describe "Save-Configuration" -Tag Unit {
 
             It "exports all keys in the configuration" {
                 Save-Configuration
-                $after = Import-ConfigurationFile -Path $script:settingsFile
+                $after = Import-ConfigurationFile -Path $script:SettingsFile
 
                 $after["Foo"] | Should -Not -BeNullOrEmpty
                 $after["Foo"] | Should -BeOfType [String]
@@ -68,7 +72,7 @@ Describe "Save-Configuration" -Tag Unit {
                 }
 
                 Save-Configuration -ServerList $staged
-                $after = Import-ConfigurationFile -Path $script:settingsFile
+                $after = Import-ConfigurationFile -Path $script:SettingsFile
 
                 $after["Foo"] | Should -Be "lorem ipsum"
                 $after["ServerList"] | Should -HaveCount 1
@@ -78,7 +82,7 @@ Describe "Save-Configuration" -Tag Unit {
 
             It "exports an empty staged ServerList" {
                 Save-Configuration -ServerList ([System.Collections.Generic.List[AtlassianPS.ServerData]]::new())
-                $after = Import-ConfigurationFile -Path $script:settingsFile
+                $after = Import-ConfigurationFile -Path $script:SettingsFile
 
                 $after["ServerList"] | Should -BeNullOrEmpty
             }

@@ -70,7 +70,7 @@ Describe 'Import-ConfigurationFile' -Tag Unit {
         }
 
         It 'rejects a file that is not one hashtable' -ForEach "'text'", "@{ A = 1 }`n@{ B = 2 }", 'begin { @{ A = 1 } }', "param(`$X)`n@{ A = 1 }" {
-            { Read-SettingText $_ } | Should -Throw '*must contain one hashtable*'
+            { Read-SettingText $_ } | Should -Throw '*Cannot read settings file*'
         }
     }
 }

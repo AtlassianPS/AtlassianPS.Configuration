@@ -30,7 +30,9 @@
     if ($Ast -is [System.Management.Automation.Language.HashtableAst]) {
         $table = @{}
         foreach ($pair in $Ast.KeyValuePairs) {
-            $table[(ConvertFrom-ConfigurationAst -Ast $pair.Item1)] = ConvertFrom-ConfigurationAst -Ast $pair.Item2
+            $key = ConvertFrom-ConfigurationAst -Ast $pair.Item1
+            if ($table.ContainsKey($key)) { throw "line $($pair.Item1.Extent.StartLineNumber) sets '$key' twice." }
+            $table[$key] = ConvertFrom-ConfigurationAst -Ast $pair.Item2
         }
         return $table
     }

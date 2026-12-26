@@ -26,6 +26,23 @@ if (Get-Module Metadata, Configuration) { throw 'A third-party module was loaded
         $LASTEXITCODE | Should -Be 0
     }
 
+    It 'saves to the file it loaded after the environment changed' {
+        $runner = Join-Path $TestDrive 'moved-root.ps1'
+        Set-Content $runner @'
+param($Manifest, $Root)
+$ErrorActionPreference = 'Stop'
+$env:ATLASSIANPS_CONFIGURATION_ROOT = $Root
+Import-Module $Manifest
+$env:ATLASSIANPS_CONFIGURATION_ROOT = "$Root-other"
+Add-AtlassianServerConfiguration -Name work -Uri https://jira.example.com -Type Jira
+if (Test-Path "$Root-other") { throw 'The profile was saved to another file.' }
+if (-not (Get-ChildItem $Root -Recurse -Filter Configuration.psd1)) { throw 'The profile was not saved.' }
+'@
+        & $script:engine -NoLogo -NonInteractive -NoProfile -File $runner $script:manifest (Join-Path $TestDrive 'moved-root')
+
+        $LASTEXITCODE | Should -Be 0
+    }
+
     It 'round trips apostrophes' {
         $runner = Join-Path $TestDrive 'profile-roundtrip.ps1'
         Set-Content $runner @'

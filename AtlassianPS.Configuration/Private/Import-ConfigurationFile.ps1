@@ -36,6 +36,14 @@
     $contentTokens = @($tokens | Where-Object { $_.Kind -notin 'NewLine', 'Comment', 'EndOfInput' })
     if (-not $contentTokens) { return @{} }
 
+    # Allowing only the syntax of values keeps everything else, such as redirections and traps, from being ignored.
+    $supportedSyntax = 'ScriptBlock', 'NamedBlock', 'StatementBlock', 'Pipeline', 'CommandExpression', 'ParenExpression', 'Hashtable', 'ArrayLiteral',
+    'ArrayExpression', 'StringConstantExpression', 'ConstantExpression', 'VariableExpression', 'Command', 'CommandParameter'
+    $unsupported = $ast.Find({ ($args[0].GetType().Name -replace 'Ast$') -notin $supportedSyntax }, $true)
+    if ($unsupported) {
+        throw "Cannot read settings file '$Path': line $($unsupported.Extent.StartLineNumber) holds an expression instead of a value."
+    }
+
     # Anything next to the hashtable, such as a begin block, would be lost with the next save.
     $statement = $ast.EndBlock.Statements | Select-Object -First 1
     if (-not $statement -or $statement.Extent.StartOffset -ne $contentTokens[0].Extent.StartOffset -or $statement.Extent.EndOffset -ne $contentTokens[-1].Extent.EndOffset) {

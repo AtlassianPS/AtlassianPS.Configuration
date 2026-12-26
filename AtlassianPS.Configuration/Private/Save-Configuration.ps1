@@ -48,10 +48,9 @@
 
         $export["ServerList"] = [AtlassianPS.ServerData[]]@($export["ServerList"] | Where-Object { $_ })
 
-        $path = Get-ConfigurationPath -Scope Enterprise
         # The calling command has already asked for confirmation.
-        $null = New-Item -Path (Split-Path $path) -ItemType Directory -Force -Confirm:$false -ErrorAction Stop
-        Set-Content -LiteralPath $path -Value (ConvertTo-ConfigurationText -InputObject $export) -Encoding UTF8 -Confirm:$false -ErrorAction Stop
+        $null = New-Item -Path (Split-Path $script:SettingsFile) -ItemType Directory -Force -Confirm:$false -ErrorAction Stop
+        Set-Content -LiteralPath $script:SettingsFile -Value (ConvertTo-ConfigurationText -InputObject $export) -Encoding UTF8 -Confirm:$false -ErrorAction Stop
 
         Write-Verbose "Function ended"
     }

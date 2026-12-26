@@ -58,6 +58,11 @@ Q = 'two'
             @{ Name = 'an invalid value'; Text = "@{`nA = (Guid 'x') }"; Line = 2 }
             @{ Name = 'damaged encrypted text'; Text = "@{`nA = (ConvertTo-SecureString bad) }"; Line = 2 }
             @{ Name = 'a damaged password'; Text = "@{`nA = (PSCredential 'user' 'bad') }"; Line = 2 }
+            @{ Name = 'a redirection'; Text = "@{ A = 'x' > '{0}' }"; Line = 1 }
+            @{ Name = 'a redirection of the hashtable'; Text = "@{ A = 1 } > '{0}'"; Line = 1 }
+            @{ Name = 'a trap'; Text = "@{ A = @(trap {} 1) }"; Line = 1 }
+            @{ Name = 'a variable'; Text = "@{ A = `$HOME }"; Line = 1 }
+            @{ Name = 'a repeated key'; Text = "@{ A = 1`n('a') = 2 }"; Line = 2 }
             @{ Name = 'a pipeline'; Text = "@{ A = 'x' | Set-Content '{0}' }"; Line = 1 }
         ) {
             $marker = Join-Path $TestDrive 'executed.txt'
