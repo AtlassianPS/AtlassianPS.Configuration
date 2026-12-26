@@ -1,45 +1,31 @@
 ﻿function Get-ConfigurationPath {
     <#
     .SYNOPSIS
-        Get the path of the settings file of a scope.
+        Get the path of the settings file.
 
     .DESCRIPTION
-        The module saves to the Enterprise scope and reads all three.
-        The locations are the ones of the PoshCode Configuration module, which wrote these files before version 0.3.0.
+        The location is the one of the PoshCode Configuration module, which wrote this file before version 0.3.0.
 
     .EXAMPLE
-        Get-ConfigurationPath -Scope Enterprise
+        Get-ConfigurationPath
 
-        Returns the path of the file the module saves to, whether it exists or not.
+        Returns the path of the file, whether it exists or not.
     #>
     [CmdletBinding()]
     [OutputType([String])]
-    param(
-        [Parameter( Mandatory )]
-        [ValidateSet('Machine', 'Enterprise', 'User')]
-        [String]
-        $Scope
-    )
+    param()
 
     if ($env:ATLASSIANPS_CONFIGURATION_ROOT) {
         $root = $env:ATLASSIANPS_CONFIGURATION_ROOT
         if (-not (Split-Path $root -IsAbsolute)) { throw 'Configuration root must be an absolute disposable path.' }
     }
     elseif ($IsLinux -or $IsMacOS) {
-        $configDirs = @("$env:XDG_CONFIG_DIRS" -split ':')
-        $root = switch ($Scope) {
-            'Machine' { @($configDirs | Where-Object { $_ -and (Test-Path -LiteralPath $_) })[1] }
-            'Enterprise' { $configDirs[0] }
-            'User' { $env:XDG_CONFIG_HOME }
-        }
-        if (-not $root) {
-            $root = @{ Machine = '/etc/xdg'; Enterprise = "$HOME/.local/share"; User = "$HOME/.config" }[$Scope]
-        }
+        $root = ("$env:XDG_CONFIG_DIRS" -split ':')[0]
+        if (-not $root) { $root = "$HOME/.local/share" }
     }
     else {
-        $folder = @{ Machine = 'CommonApplicationData'; Enterprise = 'ApplicationData'; User = 'LocalApplicationData' }[$Scope]
-        $root = @{ Enterprise = $env:AppData; User = $env:LocalAppData }[$Scope]
-        if (-not $root) { $root = [Environment]::GetFolderPath($folder) }
+        $root = $env:AppData
+        if (-not $root) { $root = [Environment]::GetFolderPath('ApplicationData') }
     }
 
     Join-Path $root 'powershell/AtlassianPS/AtlassianPS.Configuration/Configuration.psd1'

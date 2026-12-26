@@ -8,7 +8,7 @@ Describe 'Get-ConfigurationPath' -Tag Unit {
 
     InModuleScope 'AtlassianPS.Configuration' {
         BeforeEach {
-            $variables = 'ATLASSIANPS_CONFIGURATION_ROOT', 'XDG_CONFIG_DIRS', 'XDG_CONFIG_HOME'
+            $variables = 'ATLASSIANPS_CONFIGURATION_ROOT', 'XDG_CONFIG_DIRS'
             $script:saved = @{}
             foreach ($name in $variables) {
                 $script:saved[$name] = [Environment]::GetEnvironmentVariable($name)
@@ -20,36 +20,25 @@ Describe 'Get-ConfigurationPath' -Tag Unit {
             foreach ($name in $script:saved.Keys) { [Environment]::SetEnvironmentVariable($name, $script:saved[$name]) }
         }
 
-        # These locations hold the files of existing users.
-        It 'uses the location of <Scope> settings on Windows' -Skip:($IsLinux -or $IsMacOS) -ForEach @(
-            @{ Scope = 'Enterprise'; Folder = 'ApplicationData' }
-            @{ Scope = 'User'; Folder = 'LocalApplicationData' }
-            @{ Scope = 'Machine'; Folder = 'CommonApplicationData' }
-        ) {
-            Get-ConfigurationPath -Scope $Scope | Should -Be (Join-Path ([Environment]::GetFolderPath($Folder)) $script:file)
+        # These locations hold the file of existing users.
+        It 'uses the application data folder on Windows' -Skip:($IsLinux -or $IsMacOS) {
+            Get-ConfigurationPath | Should -Be (Join-Path ([Environment]::GetFolderPath('ApplicationData')) $script:file)
         }
 
-        It 'uses the location of <Scope> settings on Linux and macOS' -Skip:(-not ($IsLinux -or $IsMacOS)) -ForEach @(
-            @{ Scope = 'Enterprise'; Folder = "$HOME/.local/share" }
-            @{ Scope = 'User'; Folder = "$HOME/.config" }
-            @{ Scope = 'Machine'; Folder = '/etc/xdg' }
-        ) {
-            Get-ConfigurationPath -Scope $Scope | Should -Be (Join-Path $Folder $script:file)
+        It 'uses the local share folder on Linux and macOS' -Skip:(-not ($IsLinux -or $IsMacOS)) {
+            Get-ConfigurationPath | Should -Be "$HOME/.local/share/$script:file"
         }
 
-        It 'follows the XDG variables on Linux and macOS' -Skip:(-not ($IsLinux -or $IsMacOS)) {
-            $env:XDG_CONFIG_DIRS = "/missing:/usr:$TestDrive"
-            $env:XDG_CONFIG_HOME = '/home-config'
+        It 'uses the first folder of XDG_CONFIG_DIRS on Linux and macOS' -Skip:(-not ($IsLinux -or $IsMacOS)) {
+            $env:XDG_CONFIG_DIRS = '/missing:/usr'
 
-            Get-ConfigurationPath -Scope Enterprise | Should -Be "/missing/$script:file"
-            Get-ConfigurationPath -Scope Machine | Should -Be (Join-Path "$TestDrive" $script:file)
-            Get-ConfigurationPath -Scope User | Should -Be "/home-config/$script:file"
+            Get-ConfigurationPath | Should -Be "/missing/$script:file"
         }
 
         It 'rejects a relative configuration root' {
             $env:ATLASSIANPS_CONFIGURATION_ROOT = 'relative'
 
-            { Get-ConfigurationPath -Scope User } | Should -Throw '*absolute*'
+            { Get-ConfigurationPath } | Should -Throw '*absolute*'
         }
     }
 }

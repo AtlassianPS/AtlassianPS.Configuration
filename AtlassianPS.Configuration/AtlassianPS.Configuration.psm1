@@ -72,14 +72,14 @@ foreach ($file in @($PublicFunctions + $PrivateFunctions)) {
 Export-ModuleMember -Function $PublicFunctions.BaseName -Alias *
 #endregion LoadFunctions
 
-# Later files override the settings of earlier ones.
-[Hashtable]$script:Configuration = Import-ConfigurationFile -Path "$PSScriptRoot/Configuration.psd1"
-foreach ($scope in 'Machine', 'Enterprise', 'User') {
-    $path = Get-ConfigurationPath -Scope $scope
-    if (Test-Path -LiteralPath $path) { Merge-Hashtable -Base $script:Configuration -Update (Import-ConfigurationFile -Path $path) }
-}
 # Saves go to the file that was read, even if the environment changes during the session.
-$script:SettingsFile = Get-ConfigurationPath -Scope Enterprise
+$script:SettingsFile = Get-ConfigurationPath
+[Hashtable]$script:Configuration = Import-ConfigurationFile -Path "$PSScriptRoot/Configuration.psd1"
+if (Test-Path -LiteralPath $script:SettingsFile) {
+    foreach ($setting in (Import-ConfigurationFile -Path $script:SettingsFile).GetEnumerator()) {
+        $script:Configuration[$setting.Key] = $setting.Value
+    }
+}
 if (-not $script:Configuration.ContainsKey("ServerList")) {
     $script:Configuration.Add("ServerList", [System.Collections.Generic.List[AtlassianPS.ServerData]]::new())
 }

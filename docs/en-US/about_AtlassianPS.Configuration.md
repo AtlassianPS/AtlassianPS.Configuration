@@ -45,23 +45,21 @@ This module stores the latest configuration in memory to disk.
 By doing so, the module is able to retrieve the last known configuration when
 being imported.
 
-## Settings files
+## Settings file
 
 The module needs no other module.
-It saves to the Enterprise file below and reads all three files when it is imported.
-A setting in a later file overrides the same setting in an earlier one; tables and custom objects are merged.
+It saves all settings to one file per user, and reads that file when it is imported.
 
-| Scope | Windows | Linux and macOS |
-|---|---|---|
-| Machine | `%ProgramData%` | second existing folder in `$XDG_CONFIG_DIRS`, or `/etc/xdg` |
-| Enterprise | `%AppData%` | first folder in `$XDG_CONFIG_DIRS`, or `~/.local/share` |
-| User | `%LocalAppData%` | `$XDG_CONFIG_HOME`, or `~/.config` |
+| Platform | File |
+|---|---|
+| Windows | `%AppData%/powershell/AtlassianPS/AtlassianPS.Configuration/Configuration.psd1` |
+| Linux and macOS | `~/.local/share/powershell/AtlassianPS/AtlassianPS.Configuration/Configuration.psd1` |
 
-In each folder, the file is `powershell/AtlassianPS/AtlassianPS.Configuration/Configuration.psd1`.
+On Linux and macOS, the first folder in `$XDG_CONFIG_DIRS` replaces `~/.local/share` if the variable is set.
 
-The files hold values only; the module never runs commands from them.
+The file holds values only; the module never runs commands from it.
 Credentials and secure strings stored as settings are encrypted on Windows only; on Linux and macOS, anyone who can read the file can decode them.
-If a file cannot be read, importing the module fails with its path, and the file stays as it is.
+If the file cannot be read, importing the module fails with its path, and the file stays as it is.
 
 # EXAMPLES
 

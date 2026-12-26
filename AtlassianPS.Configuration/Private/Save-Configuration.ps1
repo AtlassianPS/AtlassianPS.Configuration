@@ -4,7 +4,7 @@
         Saves the configuration with server profiles that hold no secrets.
 
     .DESCRIPTION
-        Writes the current configuration to the settings file of the Enterprise scope.
+        Writes the current configuration to the settings file.
         Server URIs are saved without user information, queries and fragments.
         Custom headers are saved as they are; ServerData already rejects the ones that carry credentials.
         Live server objects keep their original URIs.

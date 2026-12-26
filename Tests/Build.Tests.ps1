@@ -21,11 +21,9 @@ Describe "Validation of build environment" -Tag Unit {
     }
 
     Context "Profile safety" {
-        It "uses disposable paths" {
-            foreach ($scope in @('User', 'Enterprise', 'Machine')) {
-                $path = & (Get-Module AtlassianPS.Configuration) { param($Scope) Get-ConfigurationPath -Scope $Scope } $scope
-                $path | Should -BeLike ($env:ATLASSIANPS_CONFIGURATION_ROOT + '*')
-            }
+        It "uses a disposable path" {
+            & (Get-Module AtlassianPS.Configuration) { $script:SettingsFile } |
+                Should -BeLike ($env:ATLASSIANPS_CONFIGURATION_ROOT + '*')
         }
 
         It "does not retain real-profile cleanup entry points" {
