@@ -18,11 +18,12 @@ Describe 'Merge-Hashtable' -Tag Unit {
         }
 
         It 'merges custom objects and keeps their type name' {
-            $base = @{ A = [PSCustomObject]@{ PSTypeName = 'Example.Label'; Region = 'EU'; Inner = [PSCustomObject]@{ B = 1; C = 1 } } }
+            $base = @{ A = [PSCustomObject]@{ PSTypeName = 'Example.Label'; Region = 'EU'; Empty = $null; Inner = [PSCustomObject]@{ B = 1; C = 1 } } }
 
             Merge-Hashtable -Base $base -Update @{ A = [PSCustomObject]@{ Color = 'Blue'; Inner = [PSCustomObject]@{ C = 2 } } }
 
             $base.A.Region, $base.A.Color | Should -Be 'EU', 'Blue'
+            $base.A.PSObject.Properties.Name | Should -Contain 'Empty'
             $base.A.Inner.B, $base.A.Inner.C | Should -Be 1, 2
             $base.A.PSTypeNames[0] | Should -Be 'Example.Label'
         }

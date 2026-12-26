@@ -4,8 +4,7 @@
         Get a copy of a URI without user information, query and fragment.
 
     .DESCRIPTION
-        A URI without a scheme is returned as it is.
-        Versions before 0.2.6 saved such addresses.
+        Also accepts an address without a scheme, because versions before 0.2.6 saved such servers.
 
     .EXAMPLE
         Remove-UriSecret -Uri 'https://user:password@jira.example.com/jira?token=value'
@@ -21,7 +20,7 @@
         $Uri
     )
 
-    if (-not $Uri.IsAbsoluteUri) { return $Uri }
+    if (-not $Uri.IsAbsoluteUri) { return [Uri]($Uri.OriginalString -replace '[?#].*' -replace '^(//)?[^/]*@', '$1') }
 
     $builder = [UriBuilder]::new($Uri)
     $builder.UserName = ''

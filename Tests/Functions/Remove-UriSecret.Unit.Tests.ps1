@@ -13,8 +13,12 @@ Describe 'Remove-UriSecret' -Tag Unit {
             $uri.AbsoluteUri | Should -BeExactly 'https://jira.example.com:8443/jira'
         }
 
-        It 'returns an address without a scheme as it is' {
-            (Remove-UriSecret -Uri 'jira.example.com').OriginalString | Should -BeExactly 'jira.example.com'
+        It 'keeps only the host, port and path of <Address>, which has no scheme' -ForEach @(
+            @{ Address = 'jira.example.com'; Expected = 'jira.example.com' }
+            @{ Address = 'jira.example.com/jira?token=value#fragment'; Expected = 'jira.example.com/jira' }
+            @{ Address = 'user@jira.example.com/jira'; Expected = 'jira.example.com/jira' }
+        ) {
+            (Remove-UriSecret -Uri $Address).OriginalString | Should -BeExactly $Expected
         }
     }
 }

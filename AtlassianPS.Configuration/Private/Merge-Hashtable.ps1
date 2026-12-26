@@ -31,6 +31,7 @@
         elseif ($current -is [System.Management.Automation.PSCustomObject] -and $entry.Value -is [System.Management.Automation.PSCustomObject]) {
             $properties = ConvertTo-Hashtable -InputObject $current
             Merge-Hashtable -Base $properties -Update (ConvertTo-Hashtable -InputObject $entry.Value)
+            # -NotePropertyMembers rejects an empty table and values that are null.
             foreach ($property in $properties.GetEnumerator()) {
                 Add-Member -InputObject $current -NotePropertyName $property.Key -NotePropertyValue $property.Value -Force
             }
