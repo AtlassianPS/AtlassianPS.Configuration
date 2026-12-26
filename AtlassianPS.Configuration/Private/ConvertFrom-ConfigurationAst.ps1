@@ -53,62 +53,72 @@
         return $value
     }
 
-    # Parameter binding rejects unknown, incomplete and surplus arguments.
-    $converters = @{
-        'AtlassianPSMessageStyle' = {
-            [CmdletBinding()] param($Indent, $TimeStamp, $BreadCrumbs, $FunctionName)
-            [AtlassianPS.MessageStyle]$PSBoundParameters
-        }
-        'AtlassianPSServerData'   = {
-            [CmdletBinding()] param($Id, $Name, $Uri, $Type, $Headers)
-            # Older versions saved URIs with user information, queries and fragments; drop them before anything shows the profile.
-            $endpoint = $null
-            if ([Uri]::TryCreate($Uri, [UriKind]::Absolute, [ref]$endpoint)) { $PSBoundParameters['Uri'] = Remove-UriSecret -Uri $endpoint }
-            [AtlassianPS.ServerData](@{} + $PSBoundParameters)
-        }
-        'ConvertTo-SecureString'  = { [CmdletBinding()] param([String]$Text) ConvertTo-SecureString -String $Text -ErrorAction Stop }
-        'PSCredential'            = {
-            [CmdletBinding()] param([String]$Name, [String]$EncryptedText)
-            [PSCredential]::new($Name, (ConvertTo-SecureString -String $EncryptedText -ErrorAction Stop))
-        }
-        'PSObject'                = {
-            [CmdletBinding()] param([Hashtable]$Property, [String[]]$TypeName)
-            $object = [PSCustomObject]$Property
-            if ($TypeName) { $object.PSTypeNames.Clear() }
-            foreach ($name in $TypeName) { $object.PSTypeNames.Add($name) }
-            $object
-        }
-        'Guid'                    = { [CmdletBinding()] param([Guid]$Value) $Value }
-        'DateTime'                = { [CmdletBinding()] param([DateTime]$Value) $Value }
-        'DateTimeOffset'          = { [CmdletBinding()] param([DateTimeOffset]$Value) $Value }
-        'ConsoleColor'            = { [CmdletBinding()] param([ConsoleColor]$Value) $Value }
-        'ScriptBlock'             = { [CmdletBinding()] param([String]$Text) [ScriptBlock]::Create($Text) }
+    # The fields of each type, in the order of values without a name.
+    $fields = @{
+        'AtlassianPSMessageStyle' = 'Indent', 'TimeStamp', 'BreadCrumbs', 'FunctionName'
+        'AtlassianPSServerData'   = 'Id', 'Name', 'Uri', 'Type', 'Headers'
+        'ConvertTo-SecureString'  = , 'EncryptedText'
+        'PSCredential'            = 'UserName', 'EncryptedText'
+        'PSObject'                = 'Property', 'TypeName'
+        'Guid'                    = , 'Value'
+        'DateTime'                = , 'Value'
+        'DateTimeOffset'          = , 'Value'
+        'ConsoleColor'            = , 'Value'
+        'ScriptBlock'             = , 'Value'
     }
+    $optionalFields = 'Indent', 'TimeStamp', 'BreadCrumbs', 'FunctionName', 'Headers', 'TypeName'
+
     $line = $Ast.Extent.StartLineNumber
     $typeName = $Ast.GetCommandName()
-    if (-not $typeName -or -not $converters.ContainsKey($typeName)) { throw "line $line uses '$typeName', which is not a supported type." }
+    if (-not $typeName -or -not $fields.ContainsKey($typeName)) { throw "line $line uses '$typeName', which is not a supported type." }
 
-    $named = @{}
-    $values = @()
-    $parameterName = $null
+    $data = @{}
+    $position = 0
+    $fieldName = $null
     foreach ($element in ($Ast.CommandElements | Select-Object -Skip 1)) {
         if ($element -is [System.Management.Automation.Language.CommandParameterAst]) {
-            if ($parameterName) { break }
-            $parameterName = $element.ParameterName
+            if ($fieldName) { break }
+            $fieldName = $element.ParameterName
             if (-not $element.Argument) { continue }
             $element = $element.Argument
         }
+        if (-not $fieldName) { $fieldName = $fields[$typeName][$position++] }
+        if ($fieldName -notin $fields[$typeName]) { throw "line $line has a value that '$typeName' does not support." }
+        if ($data.ContainsKey($fieldName)) { throw "line $line sets '$fieldName' twice." }
+
         # Unquoted encrypted text can look like a number, so only its literal text is right.
-        if ($typeName -eq 'ConvertTo-SecureString') { $value = $element.Extent.Text.Trim("'`"") }
-        else { $value = ConvertFrom-ConfigurationAst -Ast $element }
-
-        if (-not $parameterName) { $values += , $value }
-        elseif ($named.ContainsKey($parameterName)) { throw "line $line sets '$parameterName' twice." }
-        else { $named[$parameterName] = $value }
-        $parameterName = $null
+        $data[$fieldName] = if ($fieldName -eq 'EncryptedText') { $element.Extent.Text.Trim("'`"") }
+        else { ConvertFrom-ConfigurationAst -Ast $element }
+        $fieldName = $null
     }
-    if ($parameterName) { throw "line $line has no value for '$parameterName'." }
+    if (-not $fieldName) {
+        $fieldName = $fields[$typeName] | Where-Object { $_ -notin $optionalFields -and $null -eq $data[$_] } | Select-Object -First 1
+    }
+    if ($fieldName) { throw "line $line has no value for '$fieldName' of '$typeName'." }
 
-    try { & $converters[$typeName] @values @named }
+    try {
+        switch ($typeName) {
+            'AtlassianPSMessageStyle' { [AtlassianPS.MessageStyle]$data }
+            'AtlassianPSServerData' {
+                # Older versions saved URIs with user information, queries and fragments; drop them before anything shows the profile.
+                $endpoint = $null
+                if ([Uri]::TryCreate($data['Uri'], [UriKind]::Absolute, [ref]$endpoint)) { $data['Uri'] = Remove-UriSecret -Uri $endpoint }
+                [AtlassianPS.ServerData]$data
+            }
+            'ConvertTo-SecureString' { ConvertTo-SecureString -String $data['EncryptedText'] -ErrorAction Stop }
+            'PSCredential' { [PSCredential]::new($data['UserName'], (ConvertTo-SecureString -String $data['EncryptedText'] -ErrorAction Stop)) }
+            'PSObject' {
+                $object = [PSCustomObject][Hashtable]$data['Property']
+                if ($data['TypeName']) { $object.PSTypeNames.Clear() }
+                foreach ($name in $data['TypeName']) { $object.PSTypeNames.Add($name) }
+                $object
+            }
+            'Guid' { [Guid]$data['Value'] }
+            'DateTime' { [DateTime]$data['Value'] }
+            'DateTimeOffset' { [DateTimeOffset]$data['Value'] }
+            'ConsoleColor' { [ConsoleColor]$data['Value'] }
+            'ScriptBlock' { [ScriptBlock]::Create($data['Value']) }
+        }
+    }
     catch { throw "line ${line}: $($_.Exception.Message)" }
 }

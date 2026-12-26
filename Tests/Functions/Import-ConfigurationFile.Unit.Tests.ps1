@@ -45,11 +45,22 @@ Describe 'Import-ConfigurationFile' -Tag Unit {
 
         It 'treats an empty file as no settings' {
             (Read-SettingText '').Count | Should -Be 0
+            (Read-SettingText "# only a comment`n").Count | Should -Be 0
         }
 
-        It 'rejects bytes that are not UTF-8' {
+        It 'loads a file with a byte order mark, as Windows PowerShell writes it' {
+            $file = Join-Path $TestDrive 'bom.psd1'
+            [IO.File]::WriteAllText($file, "@{ A = 'M$([Char]0xFC)nchen' }", [Text.UTF8Encoding]::new($true))
+
+            (Import-ConfigurationFile -Path $file).A | Should -BeExactly "M$([Char]0xFC)nchen"
+        }
+
+        It 'rejects bytes that are not UTF-8, <Name> a byte order mark' -ForEach @(
+            @{ Name = 'without'; Mark = @() }
+            @{ Name = 'with'; Mark = 0xEF, 0xBB, 0xBF }
+        ) {
             $file = Join-Path $TestDrive 'ansi.psd1'
-            [IO.File]::WriteAllBytes($file, [Text.Encoding]::GetEncoding('iso-8859-1').GetBytes("@{ A = 'M$([Char]0xFC)nchen' }"))
+            [IO.File]::WriteAllBytes($file, [Byte[]]($Mark + [Text.Encoding]::GetEncoding('iso-8859-1').GetBytes("@{ A = 'M$([Char]0xFC)nchen' }")))
 
             { Import-ConfigurationFile -Path $file } | Should -Throw '*ansi.psd1*'
         }
@@ -58,7 +69,7 @@ Describe 'Import-ConfigurationFile' -Tag Unit {
             { Read-SettingText "@{`nA = " } | Should -Throw '*Configuration.psd1*line 2*'
         }
 
-        It 'rejects a file that is not one hashtable' -ForEach "'text'", "@{ A = 1 }`n@{ B = 2 }" {
+        It 'rejects a file that is not one hashtable' -ForEach "'text'", "@{ A = 1 }`n@{ B = 2 }", 'begin { @{ A = 1 } }', "param(`$X)`n@{ A = 1 }" {
             { Read-SettingText $_ } | Should -Throw '*must contain one hashtable*'
         }
     }

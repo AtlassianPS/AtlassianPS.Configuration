@@ -22,8 +22,8 @@
 
     $tokens = $parseErrors = $null
     try {
-        # This encoding rejects invalid bytes; Get-Content would replace them, and the next save would keep the replacement.
-        $content = [IO.File]::ReadAllText($Path, [Text.UTF8Encoding]::new($false, $true))
+        # This decoder rejects invalid bytes; Get-Content would replace them, and the next save would keep the replacement.
+        $content = [Text.UTF8Encoding]::new($false, $true).GetString([IO.File]::ReadAllBytes($Path)).TrimStart([Char]0xFEFF)
     }
     catch {
         throw "Cannot read settings file '$Path': $($_.Exception.InnerException.Message)"
@@ -33,17 +33,21 @@
         throw "Cannot read settings file '$Path', line $($parseErrors[0].Extent.StartLineNumber): $($parseErrors[0].Message)"
     }
 
-    $statements = @($ast.EndBlock.Statements)
-    if (-not $statements) { return @{} }
+    $contentTokens = @($tokens | Where-Object { $_.Kind -notin 'NewLine', 'Comment', 'EndOfInput' })
+    if (-not $contentTokens) { return @{} }
+
+    # Anything next to the hashtable, such as a begin block, would be lost with the next save.
+    $statement = $ast.EndBlock.Statements | Select-Object -First 1
+    if (-not $statement -or $statement.Extent.StartOffset -ne $contentTokens[0].Extent.StartOffset -or $statement.Extent.EndOffset -ne $contentTokens[-1].Extent.EndOffset) {
+        throw "Cannot read settings file '$Path': it must contain one hashtable."
+    }
 
     try {
-        $settings = ConvertFrom-ConfigurationAst -Ast $statements[0]
+        $settings = ConvertFrom-ConfigurationAst -Ast $statement
     }
     catch {
         throw "Cannot read settings file '$Path': $_"
     }
-    if ($statements.Count -gt 1 -or $settings -isnot [Hashtable]) {
-        throw "Cannot read settings file '$Path': it must contain one hashtable."
-    }
+    if ($settings -isnot [Hashtable]) { throw "Cannot read settings file '$Path': it must contain one hashtable." }
     $settings
 }

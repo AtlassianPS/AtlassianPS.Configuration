@@ -49,7 +49,7 @@ being imported.
 
 The module needs no other module.
 It saves every change to the Enterprise file below and reads all three files when it is imported.
-A setting in a later file overrides the same setting in an earlier one.
+A setting in a later file overrides the same setting in an earlier one; tables are merged.
 
 | Scope | Windows | Linux and macOS |
 |---|---|---|

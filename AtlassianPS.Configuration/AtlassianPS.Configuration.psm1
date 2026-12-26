@@ -76,11 +76,7 @@ Export-ModuleMember -Function $PublicFunctions.BaseName -Alias *
 [Hashtable]$script:Configuration = Import-ConfigurationFile -Path "$PSScriptRoot/Configuration.psd1"
 foreach ($scope in 'Machine', 'Enterprise', 'User') {
     $path = Get-ConfigurationPath -Scope $scope
-    if (Test-Path -LiteralPath $path) {
-        foreach ($entry in (Import-ConfigurationFile -Path $path).GetEnumerator()) {
-            $script:Configuration[$entry.Key] = $entry.Value
-        }
-    }
+    if (Test-Path -LiteralPath $path) { Merge-Hashtable -Base $script:Configuration -Update (Import-ConfigurationFile -Path $path) }
 }
 if (-not $script:Configuration.ContainsKey("ServerList")) {
     $script:Configuration.Add("ServerList", [System.Collections.Generic.List[AtlassianPS.ServerData]]::new())
