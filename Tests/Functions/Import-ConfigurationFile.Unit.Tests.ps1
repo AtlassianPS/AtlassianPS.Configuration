@@ -47,6 +47,13 @@ Describe 'Import-ConfigurationFile' -Tag Unit {
             (Read-SettingText '').Count | Should -Be 0
         }
 
+        It 'rejects bytes that are not UTF-8' {
+            $file = Join-Path $TestDrive 'ansi.psd1'
+            [IO.File]::WriteAllBytes($file, [Text.Encoding]::GetEncoding('iso-8859-1').GetBytes("@{ A = 'M$([Char]0xFC)nchen' }"))
+
+            { Import-ConfigurationFile -Path $file } | Should -Throw '*ansi.psd1*'
+        }
+
         It 'names the file and line of a syntax error' {
             { Read-SettingText "@{`nA = " } | Should -Throw '*Configuration.psd1*line 2*'
         }

@@ -21,8 +21,13 @@
     )
 
     $tokens = $parseErrors = $null
-    # Windows PowerShell reads files without a byte order mark as ANSI unless it gets the encoding.
-    $content = [String](Get-Content -LiteralPath $Path -Raw -Encoding UTF8 -ErrorAction Stop)
+    try {
+        # This encoding rejects invalid bytes; Get-Content would replace them, and the next save would keep the replacement.
+        $content = [IO.File]::ReadAllText($Path, [Text.UTF8Encoding]::new($false, $true))
+    }
+    catch {
+        throw "Cannot read settings file '$Path': $($_.Exception.InnerException.Message)"
+    }
     $ast = [System.Management.Automation.Language.Parser]::ParseInput($content, [ref]$tokens, [ref]$parseErrors)
     if ($parseErrors) {
         throw "Cannot read settings file '$Path', line $($parseErrors[0].Extent.StartLineNumber): $($parseErrors[0].Message)"

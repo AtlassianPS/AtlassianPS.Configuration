@@ -60,7 +60,7 @@ A setting in a later file overrides the same setting in an earlier one.
 In each folder, the file is `powershell/AtlassianPS/AtlassianPS.Configuration/Configuration.psd1`.
 
 The files hold values only; the module never runs commands from them.
-If a file cannot be read, importing the module fails with the path and line, and the file stays as it is.
+If a file cannot be read, importing the module fails with its path, and the file stays as it is.
 
 # EXAMPLES
 

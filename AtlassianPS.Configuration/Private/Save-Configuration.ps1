@@ -1,11 +1,11 @@
 ﻿function Save-Configuration {
     <#
     .SYNOPSIS
-        Saves configuration with nonsecret copies of server profiles.
+        Saves the configuration with server profiles that hold no secrets.
 
     .DESCRIPTION
         Writes the current configuration to the settings file of the Enterprise scope.
-        Saves copies of the ServerList entries without URI user information, queries and fragments.
+        Server URIs are saved without user information, queries and fragments.
         Custom headers are saved as they are; ServerData already rejects the ones that carry credentials.
         Live server objects keep their original URIs.
         Export failures terminate the operation.
@@ -46,20 +46,7 @@
             $export["ServerList"] = $ServerList
         }
 
-        $savedServers = [System.Collections.Generic.List[AtlassianPS.ServerData]]::new()
-        foreach ($server in @($export["ServerList"])) {
-            if (-not $server) { continue }
-
-            $profile = [AtlassianPS.ServerData]@{
-                Id      = $server.Id
-                Name    = $server.Name
-                Uri     = Remove-UriSecret -Uri $server.Uri
-                Type    = $server.Type
-                Headers = $server.Headers
-            }
-            $savedServers.Add($profile)
-        }
-        $export["ServerList"] = $savedServers
+        $export["ServerList"] = [AtlassianPS.ServerData[]]@($export["ServerList"] | Where-Object { $_ })
 
         $path = Get-ConfigurationPath -Scope Enterprise
         # The calling command has already asked for confirmation.

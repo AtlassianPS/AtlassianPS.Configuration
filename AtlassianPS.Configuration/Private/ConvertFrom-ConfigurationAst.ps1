@@ -14,7 +14,6 @@
     #>
     [CmdletBinding()]
     [OutputType([Object])]
-    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingConvertToSecureStringWithPlainText', '', Justification = 'The text is encrypted.')]
     param(
         [Parameter( Mandatory )]
         [System.Management.Automation.Language.Ast]
@@ -36,16 +35,17 @@
         return $table
     }
     if ($Ast -is [System.Management.Automation.Language.ArrayLiteralAst]) {
-        $items = foreach ($element in $Ast.Elements) { , (ConvertFrom-ConfigurationAst -Ast $element) }
-        return , @($items)
+        return , @(foreach ($element in $Ast.Elements) { , (ConvertFrom-ConfigurationAst -Ast $element) })
     }
     if ($Ast -is [System.Management.Automation.Language.ArrayExpressionAst]) {
-        $items = foreach ($statement in $Ast.SubExpression.Statements) {
-            # @(1, 2) holds one statement with two items, so its value is unrolled as PowerShell does.
-            $value = ConvertFrom-ConfigurationAst -Ast $statement
-            $value
-        }
-        return , @($items)
+        $items = @(
+            foreach ($statement in $Ast.SubExpression.Statements) {
+                # @(1, 2) holds one statement with two items, so its value is unrolled as PowerShell does.
+                $value = ConvertFrom-ConfigurationAst -Ast $statement
+                $value
+            }
+        )
+        return , $items
     }
     if ($Ast -isnot [System.Management.Automation.Language.CommandAst]) {
         try { $value = $Ast.SafeGetValue() }
@@ -53,44 +53,62 @@
         return $value
     }
 
-    $typeName = $Ast.GetCommandName()
-    if ($typeName -eq 'ConvertTo-SecureString') {
-        # Unquoted encrypted text can look like a number, so only its literal text is right.
-        return ConvertTo-SecureString -String $Ast.CommandElements[1].Extent.Text.Trim("'`"")
+    # Parameter binding rejects unknown, incomplete and surplus arguments.
+    $converters = @{
+        'AtlassianPSMessageStyle' = {
+            [CmdletBinding()] param($Indent, $TimeStamp, $BreadCrumbs, $FunctionName)
+            [AtlassianPS.MessageStyle]$PSBoundParameters
+        }
+        'AtlassianPSServerData'   = {
+            [CmdletBinding()] param($Id, $Name, $Uri, $Type, $Headers)
+            # Older versions saved URIs with user information, queries and fragments; drop them before anything shows the profile.
+            $endpoint = $null
+            if ([Uri]::TryCreate($Uri, [UriKind]::Absolute, [ref]$endpoint)) { $PSBoundParameters['Uri'] = Remove-UriSecret -Uri $endpoint }
+            [AtlassianPS.ServerData](@{} + $PSBoundParameters)
+        }
+        'ConvertTo-SecureString'  = { [CmdletBinding()] param([String]$Text) ConvertTo-SecureString -String $Text -ErrorAction Stop }
+        'PSCredential'            = {
+            [CmdletBinding()] param([String]$Name, [String]$EncryptedText)
+            [PSCredential]::new($Name, (ConvertTo-SecureString -String $EncryptedText -ErrorAction Stop))
+        }
+        'PSObject'                = {
+            [CmdletBinding()] param([Hashtable]$Property, [String[]]$TypeName)
+            $object = [PSCustomObject]$Property
+            if ($TypeName) { $object.PSTypeNames.Clear() }
+            foreach ($name in $TypeName) { $object.PSTypeNames.Add($name) }
+            $object
+        }
+        'Guid'                    = { [CmdletBinding()] param([Guid]$Value) $Value }
+        'DateTime'                = { [CmdletBinding()] param([DateTime]$Value) $Value }
+        'DateTimeOffset'          = { [CmdletBinding()] param([DateTimeOffset]$Value) $Value }
+        'ConsoleColor'            = { [CmdletBinding()] param([ConsoleColor]$Value) $Value }
+        'ScriptBlock'             = { [CmdletBinding()] param([String]$Text) [ScriptBlock]::Create($Text) }
     }
+    $line = $Ast.Extent.StartLineNumber
+    $typeName = $Ast.GetCommandName()
+    if (-not $typeName -or -not $converters.ContainsKey($typeName)) { throw "line $line uses '$typeName', which is not a supported type." }
 
     $named = @{}
-    $values = [System.Collections.Generic.List[Object]]::new()
+    $values = @()
     $parameterName = $null
     foreach ($element in ($Ast.CommandElements | Select-Object -Skip 1)) {
         if ($element -is [System.Management.Automation.Language.CommandParameterAst]) {
+            if ($parameterName) { break }
             $parameterName = $element.ParameterName
             if (-not $element.Argument) { continue }
             $element = $element.Argument
         }
-        $value = ConvertFrom-ConfigurationAst -Ast $element
-        if ($parameterName) { $named[$parameterName] = $value }
-        else { $values.Add($value) }
+        # Unquoted encrypted text can look like a number, so only its literal text is right.
+        if ($typeName -eq 'ConvertTo-SecureString') { $value = $element.Extent.Text.Trim("'`"") }
+        else { $value = ConvertFrom-ConfigurationAst -Ast $element }
+
+        if (-not $parameterName) { $values += , $value }
+        elseif ($named.ContainsKey($parameterName)) { throw "line $line sets '$parameterName' twice." }
+        else { $named[$parameterName] = $value }
         $parameterName = $null
     }
+    if ($parameterName) { throw "line $line has no value for '$parameterName'." }
 
-    switch ($typeName) {
-        'AtlassianPSMessageStyle' { return [AtlassianPS.MessageStyle]$named }
-        'AtlassianPSServerData' {
-            # Older versions saved URIs with user information, queries and fragments; drop them before anything shows the profile.
-            $endpoint = $null
-            if ([Uri]::TryCreate($named['Uri'], [UriKind]::Absolute, [ref]$endpoint)) {
-                $named['Uri'] = Remove-UriSecret -Uri $endpoint
-            }
-            return [AtlassianPS.ServerData]$named
-        }
-        'Guid' { return [Guid]$values[0] }
-        'DateTime' { return [DateTime]$values[0] }
-        'DateTimeOffset' { return [DateTimeOffset]$values[0] }
-        'ConsoleColor' { return [ConsoleColor]$values[0] }
-        'ScriptBlock' { return [ScriptBlock]::Create($values[0]) }
-        'PSCredential' { return [PSCredential]::new($values[0], (ConvertTo-SecureString -String $values[1])) }
-        'PSObject' { return [PSCustomObject]$values[0] }
-        default { throw "line $($Ast.Extent.StartLineNumber) uses '$typeName', which is not a supported type." }
-    }
+    try { & $converters[$typeName] @values @named }
+    catch { throw "line ${line}: $($_.Exception.Message)" }
 }
