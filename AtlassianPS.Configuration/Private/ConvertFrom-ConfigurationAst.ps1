@@ -55,24 +55,11 @@
         return $value
     }
 
-    # The fields of each type, in the order of values without a name.
-    $fields = @{
-        'AtlassianPSMessageStyle' = 'Indent', 'TimeStamp', 'BreadCrumbs', 'FunctionName'
-        'AtlassianPSServerData'   = 'Id', 'Name', 'Uri', 'Type', 'Headers'
-        'ConvertTo-SecureString'  = , 'EncryptedText'
-        'PSCredential'            = 'UserName', 'EncryptedText'
-        'PSObject'                = 'Property', 'TypeName'
-        'Guid'                    = , 'Value'
-        'DateTime'                = , 'Value'
-        'DateTimeOffset'          = , 'Value'
-        'ConsoleColor'            = , 'Value'
-        'ScriptBlock'             = , 'Value'
-    }
-    $optionalFields = 'Indent', 'TimeStamp', 'BreadCrumbs', 'FunctionName', 'Headers', 'TypeName'
-
     $line = $Ast.Extent.StartLineNumber
     $typeName = $Ast.GetCommandName()
-    if (-not $typeName -or -not $fields.ContainsKey($typeName)) { throw "line $line uses '$typeName', which is not a supported type." }
+    $definition = if ($typeName) { (Get-ConfigurationTypeDefinition)[$typeName] }
+    if (-not $definition) { throw "line $line uses '$typeName', which is not a supported type." }
+    $fields = $definition.Required + $definition.Optional
 
     $data = @{}
     $position = 0
@@ -84,8 +71,8 @@
             if (-not $element.Argument) { continue }
             $element = $element.Argument
         }
-        if (-not $fieldName) { $fieldName = $fields[$typeName][$position++] }
-        if ($fieldName -notin $fields[$typeName]) { throw "line $line has a value that '$typeName' does not support." }
+        if (-not $fieldName) { $fieldName = $fields[$position++] }
+        if ($fieldName -notin $fields) { throw "line $line has a value that '$typeName' does not support." }
         if ($data.ContainsKey($fieldName)) { throw "line $line sets '$fieldName' twice." }
 
         # Unquoted encrypted text can look like a number, so only its literal text is right.
@@ -94,7 +81,7 @@
         $fieldName = $null
     }
     if (-not $fieldName) {
-        $fieldName = $fields[$typeName] | Where-Object { $_ -notin $optionalFields -and $null -eq $data[$_] } | Select-Object -First 1
+        $fieldName = $definition.Required | Where-Object { $null -eq $data[$_] } | Select-Object -First 1
     }
     if ($fieldName) { throw "line $line has no value for '$fieldName' of '$typeName'." }
 
