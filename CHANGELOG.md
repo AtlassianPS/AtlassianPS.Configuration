@@ -43,7 +43,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 * The dependency on the third-party modules `Configuration` and `Metadata`.
   Settings files keep their location and format, and existing files still load.
   A settings file can hold only values: `Join-Path`, `Split-Path`, `ConvertFrom-StringData` and variables such as `$PSScriptRoot` in a file edited by hand are errors.
-* The settings files for the whole machine (`%ProgramData%`, `/etc/xdg`) and in `%LocalAppData%` or `~/.config`.
+* The additional settings files, by default in `%ProgramData%` and `%LocalAppData%` on Windows, and `/etc/xdg` and `~/.config` on Linux and macOS.
   The module reads only the file it saves to.
 * The `-Session` parameter of `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration`, and the `Session` and `Certificate` properties of `AtlassianPS.ServerData`.
   Supply authentication when connecting with the product module.
