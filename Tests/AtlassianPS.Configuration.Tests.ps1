@@ -26,7 +26,7 @@ Describe "General project validation" -Tag Build {
         $runner = Join-Path $TestDrive 'older-types.ps1'
         Set-Content $runner @'
 param($Manifest)
-Add-Type 'namespace AtlassianPS { public class ServerData {} public class Connection {} public class HeadersTransformationAttribute {} }'
+Add-Type 'namespace AtlassianPS { public class ServerData {} public class Connection {} public class HeadersTransformationAttribute {} }' -WarningAction SilentlyContinue
 try { Import-Module $Manifest -ErrorAction Stop }
 catch { "$_" }
 '@

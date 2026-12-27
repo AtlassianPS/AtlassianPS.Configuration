@@ -52,6 +52,16 @@ Describe 'Set-OwnerOnlyPermission' -Tag Unit -Skip:(-not ($IsLinux -or $IsMacOS)
             { Set-OwnerOnlyPermission -Path $file -Mode 600 } | Should -Throw 'Cannot restrict*'
         }
 
+        It 'restricts the target of a linked folder' {
+            $target = New-Item -Path (Join-Path $TestDrive 'dotfiles') -ItemType Directory
+            chmod 755 $target
+            $link = New-Item -Path (Join-Path $TestDrive '.linked') -ItemType SymbolicLink -Value $target
+
+            Set-OwnerOnlyPermission -Path $link -Mode 700
+
+            (Get-Item -LiteralPath $target).UnixMode | Should -Be 'drwx------'
+        }
+
         It 'accepts a folder with the setgid and sticky bits' {
             $folder = New-Item -Path (Join-Path $TestDrive '.group') -ItemType Directory
             chmod 3755 $folder
