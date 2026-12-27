@@ -92,6 +92,19 @@ Describe "Help tests" -Tag "Documentation", "Build" {
         Join-Path $locale 'about_AtlassianPS_ConnectionRegistry.help.txt' | Should -FileContentMatch 'NewCandidate\('
     }
 
+    It "lists exactly the public commands in the command index" {
+        $expectedRows = foreach ($command in $commands) {
+            '| `{0}` | [{1}](/docs/{2}/commands/{1}/) |' -f $command.CommandName, $command.DocumentationName, $moduleName
+        }
+        $indexRows = Get-Content "$projectRoot/docs/en-US/commands/index.md" |
+            Where-Object { $_ -like '*|*' } |
+            Select-Object -Skip 2
+
+        $drift = Compare-Object @($expectedRows) @($indexRows) -CaseSensitive |
+            ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" }
+        $drift -join "`n" | Should -BeNullOrEmpty -Because "'<=' rows are missing from the index and '=>' rows do not belong there"
+    }
+
     Context "About <_.BaseName>" -ForEach $abouts {
         BeforeAll {
             $script:markdownFile = $_.FullName
