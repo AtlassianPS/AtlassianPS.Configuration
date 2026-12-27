@@ -25,7 +25,7 @@ Returns the credentials that were saved with `Save-AtlassianCredential` or the c
 Without parameters, it returns all of them.
 
 `Secret` is a SecureString, and the default display does not show it.
-It is empty if it cannot be decrypted, for example because the file was copied from another Windows computer.
+It is empty if it cannot be decrypted, for example because the file was copied from another computer.
 Connect again and save the credential to replace it.
 
 ## EXAMPLES

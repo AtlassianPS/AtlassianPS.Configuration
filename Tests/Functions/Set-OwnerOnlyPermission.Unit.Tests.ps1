@@ -16,6 +16,17 @@ Describe 'Set-OwnerOnlyPermission' -Tag Unit -Skip:(-not ($IsLinux -or $IsMacOS)
             (Get-Item -LiteralPath $file).UnixMode | Should -Be '-rw-------'
         }
 
+        It 'fails when chmod cannot start, whatever the error preference' {
+            $file = New-Item -Path (Join-Path $TestDrive 'other') -ItemType File
+            $ErrorActionPreference = 'Continue'
+            $path = $env:PATH
+            try {
+                $env:PATH = ''
+                { Set-OwnerOnlyPermission -Path $file -Mode 600 } | Should -Throw '*chmod*'
+            }
+            finally { $env:PATH = $path }
+        }
+
         It 'fails when the permissions cannot be set' {
             { Set-OwnerOnlyPermission -Path (Join-Path $TestDrive 'missing') -Mode 600 2> $null } | Should -Throw 'Cannot restrict*'
         }

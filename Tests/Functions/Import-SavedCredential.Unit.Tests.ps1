@@ -37,6 +37,9 @@ Describe 'Import-SavedCredential' -Tag Unit {
 
         It 'fails for <Case> without repeating the file' -ForEach @(
             @{ Case = 'an entry without an address'; Text = "@{ Credentials = @(@{ Product = 'Jira'; Name = 'work'; Secret = 'sentinel' }) }" }
+            @{ Case = 'an address that is not valid'; Text = "@{ Credentials = @(@{ Product = 'Jira'; Name = 'work'; Uri = 'https://user:sentinel@bad host' }) }" }
+            @{ Case = 'an address with a password'; Text = "@{ Credentials = @(@{ Product = 'Jira'; Name = 'work'; Uri = 'https://user:sentinel@example.com' }) }" }
+            @{ Case = 'another list'; Text = "@{ Credential = @(@{ Name = 'sentinel' }) }" }
             @{ Case = 'an entry that is not a table'; Text = "@{ Credentials = @('sentinel') }" }
             @{ Case = 'a syntax error'; Text = "@{ Credentials = @(@{ Secret = 'sentinel }) }" }
             @{ Case = 'a command'; Text = "@{ Credentials = @(sentinel) }" }

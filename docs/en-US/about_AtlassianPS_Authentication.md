@@ -112,7 +112,7 @@ Connect-Jira 'https://work.atlassian.net'
 
 The credential is saved only after the product accepts it.
 It belongs to the connection name and the full address, so connect with the same `-Name` or saved profile and the same address to use it.
-A credential is never sent to another address than the one it was saved for.
+It is never used to connect to another address.
 Authentication parameters take precedence over the saved credential.
 
 To replace a rotated token, connect with the new one and `-SaveCredential`.

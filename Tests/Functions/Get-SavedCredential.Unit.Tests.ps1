@@ -52,6 +52,12 @@ Describe 'Get-SavedCredential' -Tag Unit {
             $lab.Secret | Should -BeNullOrEmpty
         }
 
+        It 'does not take a secret encrypted on Windows for a readable one' -Skip:(-not ($IsLinux -or $IsMacOS)) {
+            $script:savedEntries[0]['Encrypted'] = $true
+
+            (Get-SavedCredential -Uri 'https://example.com/jira').Secret | Should -BeNullOrEmpty
+        }
+
         It 'does not list the secret' {
             $listing = Get-SavedCredential | Out-String
 

@@ -18,10 +18,15 @@
 
     if (-not (Test-Path -LiteralPath $script:CredentialFile)) { return }
 
-    foreach ($entry in (Import-ConfigurationFile -Path $script:CredentialFile)['Credentials']) {
-        # The next save would drop an entry that cannot be understood.
-        if ($entry -isnot [Hashtable] -or -not $entry['Product'] -or -not $entry['Name'] -or -not $entry['Uri']) {
-            throw "Cannot read credentials file '$script:CredentialFile': it holds an entry without a product, name or address."
+    # The next save would drop everything that cannot be understood.
+    $content = Import-ConfigurationFile -Path $script:CredentialFile
+    if (-not $content.ContainsKey('Credentials')) { throw "Cannot read credentials file '$script:CredentialFile': it has no list named Credentials." }
+
+    foreach ($entry in $content['Credentials']) {
+        # A failed -as leaves no error with the address in $Error.
+        $uri = if ($entry -is [Hashtable]) { $entry['Uri'] -as [Uri] }
+        if (-not $uri.IsAbsoluteUri -or $uri.UserInfo -or -not $entry['Product'] -or -not $entry['Name']) {
+            throw "Cannot read credentials file '$script:CredentialFile': it holds an entry without a product, name or valid address."
         }
         $entry
     }

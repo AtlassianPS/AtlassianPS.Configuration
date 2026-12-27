@@ -52,6 +52,7 @@
                     AuthenticationMode = $Connection.AuthenticationMode
                     Username           = $Connection.AuthenticationUsername
                     # Plain text for the reader, so that one secret that cannot be decrypted does not block the others.
+                    Encrypted          = -not ($IsLinux -or $IsMacOS)
                     Secret             = ConvertFrom-SecureString -SecureString $secret -ErrorAction Stop
                 }
             }

@@ -24,6 +24,8 @@
         $Mode
     )
 
+    # Without Stop, a chmod that cannot start leaves $LASTEXITCODE as it was.
+    $ErrorActionPreference = 'Stop'
     # [IO.File]::SetUnixFileMode needs PowerShell 7.3.
     chmod $Mode $Path
     if ($LASTEXITCODE) { throw "Cannot restrict '$Path' to your user account." }

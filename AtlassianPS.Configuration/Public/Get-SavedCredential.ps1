@@ -30,7 +30,11 @@
 
         # Windows decrypts only what the same user saved on the same computer; the entry stays visible so that it can be removed.
         $secret = $null
-        try { $secret = ConvertTo-SecureString -String $entry['Secret'] -ErrorAction Stop }
+        try {
+            # Linux and macOS would return encrypted text as if it were the secret.
+            if ($entry['Encrypted'] -and ($IsLinux -or $IsMacOS)) { throw 'The secret was encrypted on Windows.' }
+            $secret = ConvertTo-SecureString -String $entry['Secret'] -ErrorAction Stop
+        }
         catch { Write-Verbose "The secret of '$($entry['Name'])' cannot be decrypted" }
 
         [PSCustomObject]@{

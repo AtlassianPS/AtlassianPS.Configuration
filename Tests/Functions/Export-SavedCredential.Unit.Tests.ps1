@@ -45,7 +45,28 @@ Describe 'Export-SavedCredential' -Tag Unit {
 
             { Export-SavedCredential -Entry $entry } | Should -Throw 'Cannot restrict*'
 
-            Get-Content -LiteralPath $script:CredentialFile | Should -BeNullOrEmpty
+            Get-ChildItem -LiteralPath (Split-Path $script:CredentialFile) | Should -BeNullOrEmpty
+        }
+
+        It 'does not write new secrets to a file that another user has open' -Skip:(-not ($IsLinux -or $IsMacOS)) {
+            Export-SavedCredential -Entry $entry
+            $reader = [IO.StreamReader]::new($script:CredentialFile)
+            try {
+                Export-SavedCredential -Entry @{ Product = 'Jira'; Name = 'new'; Uri = 'https://jira.example.com/'; Secret = 'sentinel' }
+
+                $reader.ReadToEnd() | Should -Not -Match 'sentinel'
+            }
+            finally { $reader.Dispose() }
+        }
+
+        It 'keeps the old file when writing fails' {
+            Export-SavedCredential -Entry $entry
+            Mock Set-Content { throw 'The disk is full.' }
+
+            { Export-SavedCredential -Entry @() } | Should -Throw 'The disk is full.'
+
+            (Import-SavedCredential).Name | Should -Be "O'Brien"
+            Get-ChildItem -LiteralPath (Split-Path $script:CredentialFile) | Should -HaveCount 1
         }
     }
 }
