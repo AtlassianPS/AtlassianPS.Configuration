@@ -87,6 +87,12 @@ Describe "Validation of example codes in the documentation" -Tag Documentation, 
                 ServerList = [System.Collections.Generic.List[AtlassianPS.ServerData]]::new()
             }
         }
+        & $script:module {
+            param($File)
+            $script:previousCredentialFile = $script:CredentialFile
+            $script:CredentialFile = $File
+            Export-SavedCredential -Entry @{ Product = 'Jira'; Name = 'work'; Uri = 'https://work.atlassian.net/' }
+        } (Join-Path $TestDrive 'credentials.psd1')
 
         Mock Invoke-WebRequest { } -ModuleName $script:moduleName
         Mock Invoke-RestMethod { } -ModuleName $script:moduleName
@@ -97,6 +103,7 @@ Describe "Validation of example codes in the documentation" -Tag Documentation, 
     AfterAll {
         & $script:module {
             $script:Configuration = $script:previousConfig
+            $script:CredentialFile = $script:previousCredentialFile
             Save-Configuration
         }
     }
