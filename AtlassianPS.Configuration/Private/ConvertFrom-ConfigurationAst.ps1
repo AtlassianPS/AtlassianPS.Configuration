@@ -67,10 +67,12 @@
         if ($element -is [System.Management.Automation.Language.CommandParameterAst]) {
             if ($fieldName) { break }
             $fieldName = $element.ParameterName
+            if ($element.Argument) { break }
             continue
         }
         if (-not $fieldName) { $fieldName = $fields[$position++] }
         if ($fieldName -notin $fields) { throw "line $line has a value that '$typeName' does not support." }
+        if ($data.ContainsKey($fieldName)) { throw "line $line sets '$fieldName' of '$typeName' twice." }
 
         # Unquoted encrypted text can look like a number, so only its literal text is right.
         $data[$fieldName] = if ($fieldName -eq 'EncryptedText') { $element.Extent.Text.Trim("'`"") }
@@ -103,5 +105,6 @@
             default { [System.Management.Automation.LanguagePrimitives]::ConvertTo($data['Value'], [Type]$typeName) }
         }
     }
-    catch { throw "line ${line}: $($_.Exception.Message)" }
+    # The original message can repeat the value, which may hold a password.
+    catch { throw "line $line holds a value that is not valid for '$typeName'." }
 }
