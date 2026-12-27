@@ -38,5 +38,9 @@
 
     $settings = ConvertFrom-ConfigurationAst -Ast $ast.EndBlock.Statements[0]
     if ($settings -isnot [Hashtable]) { throw 'it must contain one hashtable.' }
+
+    # Converting such an entry later would repeat it in the error, and it may hold a password.
+    if ($settings['ServerList'] | Where-Object { $_ -and $_ -isnot [AtlassianPS.ServerData] }) { throw 'ServerList holds an entry that is not a server.' }
+
     $settings
 }

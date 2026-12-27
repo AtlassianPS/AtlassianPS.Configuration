@@ -15,6 +15,15 @@ Describe 'ConvertFrom-ConfigurationText' -Tag Unit {
             { ConvertFrom-ConfigurationText -Text "@{`nA = " } | Should -Throw 'line 2*'
         }
 
+        It 'rejects a server list with other values and does not repeat them' {
+            { ConvertFrom-ConfigurationText -Text "@{ ServerList = @('https://user:s3cret@a.example/') }" } |
+                Should -Throw 'ServerList holds an entry that is not a server.'
+        }
+
+        It 'accepts an empty server list' {
+            (ConvertFrom-ConfigurationText -Text '@{ ServerList = @() }').ServerList | Should -BeNullOrEmpty
+        }
+
         It 'rejects text that is not one hashtable' -ForEach "'text'", "@{ A = 1 }`n@{ B = 2 }", 'begin { @{ A = 1 } }', "param(`$X)`n@{ A = 1 }" {
             { ConvertFrom-ConfigurationText -Text $_ } | Should -Throw
         }
