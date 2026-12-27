@@ -1,27 +1,25 @@
 ﻿function Get-ConfigurationPath {
     <#
     .SYNOPSIS
-        Get the path of the settings file.
+        Get the folder of the files that this module saves.
 
     .DESCRIPTION
-        The file is in the home folder of the user, on every platform.
-        ATLASSIANPS_CONFIGURATION_ROOT replaces the folder in tests and builds.
+        The folder is in the home folder of the user, on every platform.
+        ATLASSIANPS_CONFIGURATION_ROOT replaces it in tests and builds.
 
     .EXAMPLE
         Get-ConfigurationPath
 
-        Returns the path of the file, whether it exists or not.
+        Returns the path of the folder, whether it exists or not.
     #>
     [CmdletBinding()]
     [OutputType([String])]
     param()
 
     if ($env:ATLASSIANPS_CONFIGURATION_ROOT) {
-        $root = $env:ATLASSIANPS_CONFIGURATION_ROOT
-        if (-not (Split-Path $root -IsAbsolute)) { throw 'Configuration root must be an absolute disposable path.' }
+        if (-not (Split-Path $env:ATLASSIANPS_CONFIGURATION_ROOT -IsAbsolute)) { throw 'Configuration root must be an absolute disposable path.' }
+        return $env:ATLASSIANPS_CONFIGURATION_ROOT
     }
     # $HOME can be a network drive in Windows PowerShell.
-    else { $root = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.atlassianps' }
-
-    Join-Path $root 'config.psd1'
+    Join-Path ([Environment]::GetFolderPath('UserProfile')) '.atlassianps'
 }

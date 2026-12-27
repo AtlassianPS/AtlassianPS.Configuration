@@ -51,6 +51,7 @@ The module needs no other module.
 It saves all settings to `~/.atlassianps/config.psd1` in your home folder, and reads that file when it is imported.
 On Windows, that is `%UserProfile%\.atlassianps\config.psd1`.
 Updating or uninstalling the module leaves the file as it is.
+Credentials that you save for a connection are in their own file, `credentials.psd1`, in the same folder; see [Authentication](/docs/AtlassianPS.Configuration/about/authentication.html#save-your-credential).
 
 The file holds values only; the module never runs commands from it.
 Credentials and secure strings stored as settings are encrypted on Windows only; on Linux and macOS, anyone who can read the file can decode them.

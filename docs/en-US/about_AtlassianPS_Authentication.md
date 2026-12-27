@@ -70,7 +70,7 @@ JiraPS hides authentication values in debug output, verbose output and the conne
 ### Reuse a site after restarting PowerShell
 
 After a restart, the profile remains available.
-Supply your token again to open a new connection.
+Supply your token again to open a new connection, or [save it](#save-your-credential).
 
 ![A saved work profile and a separately supplied token go into Connect-Jira, which creates a live work connection that is gone after PowerShell restarts](diagrams/profile.svg)
 
@@ -97,6 +97,42 @@ Configuration keeps the credentials, cookies and live connection out of the save
 A connection belongs to the PowerShell runspace that created it.
 After a restart, and in another runspace, job or process, connect again.
 Removing AtlassianPS.Configuration disconnects every connection.
+
+### Save your credential
+
+Pass `-SaveCredential` once, and later sessions connect without a token.
+
+```powershell
+$token = Read-Host 'Jira API token' -AsSecureString
+Connect-Jira 'https://work.atlassian.net' -EmailAddress 'me@example.com' -ApiToken $token -SaveCredential
+
+# In every later session
+Connect-Jira 'https://work.atlassian.net'
+```
+
+The credential is saved only after the product accepts it.
+It belongs to the connection name and the full address, so connect with the same `-Name` or saved profile and the same address to use it.
+It is never used to connect to another address.
+Authentication parameters take precedence over the saved credential.
+
+To replace a rotated token, connect with the new one and `-SaveCredential`.
+To list and remove saved credentials, use these commands.
+
+```powershell
+Get-AtlassianSavedCredential
+Remove-AtlassianSavedCredential -Name work.atlassian.net -Product Jira
+```
+
+Credentials are in `~/.atlassianps/credentials.psd1`, separate from your settings.
+
+| Platform | Protection |
+| --- | --- |
+| Windows | Encrypted; only your user account on this computer can decrypt the secret |
+| Linux and macOS | Not encrypted; only your user account can open the file |
+
+On every platform, programs that run under your account can read the secret.
+On Linux and macOS, so can anyone who gets a copy of the file, so leave it out of backups and dotfiles repositories that others can read.
+If you need more protection, supply the token from a vault instead.
 
 ### Use more than one connection
 
@@ -132,6 +168,7 @@ Disconnect-Jira lab
 ```
 
 Disconnecting removes the connection from this session and invalidates every reference to it.
+A saved credential stays saved.
 Disconnecting the default leaves no default until you select one or connect again.
 To revoke the token itself, use your Atlassian account or Data Center profile.
 
@@ -167,5 +204,7 @@ AtlassianPS does not implement browser OAuth, SSO, refresh tokens or automatic t
 [Add-AtlassianServerConfiguration](https://atlassianps.org/docs/AtlassianPS.Configuration/commands/Add-ServerConfiguration/)
 
 [Get-AtlassianServerConfiguration](https://atlassianps.org/docs/AtlassianPS.Configuration/commands/Get-ServerConfiguration/)
+
+[Get-AtlassianSavedCredential](https://atlassianps.org/docs/AtlassianPS.Configuration/commands/Get-SavedCredential/)
 
 [about_AtlassianPS_ConnectionRegistry](https://atlassianps.org/docs/AtlassianPS.Configuration/about/connection-registry.html), for authors of product modules

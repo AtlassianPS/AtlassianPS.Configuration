@@ -16,13 +16,13 @@ Describe 'Get-ConfigurationPath' -Tag Unit {
         }
 
         It 'uses the home folder of the user' {
-            Get-ConfigurationPath | Should -Be (Join-Path ([Environment]::GetFolderPath('UserProfile')) '.atlassianps/config.psd1')
+            Get-ConfigurationPath | Should -Be (Join-Path ([Environment]::GetFolderPath('UserProfile')) '.atlassianps')
         }
 
         It 'uses the configuration root instead' {
             $env:ATLASSIANPS_CONFIGURATION_ROOT = "$TestDrive"
 
-            Get-ConfigurationPath | Should -Be (Join-Path "$TestDrive" 'config.psd1')
+            Get-ConfigurationPath | Should -Be "$TestDrive"
         }
 
         It 'rejects a relative configuration root' {
