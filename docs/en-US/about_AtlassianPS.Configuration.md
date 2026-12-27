@@ -49,6 +49,7 @@ being imported.
 
 The module needs no other module.
 It saves all settings to `~/.atlassianps/config.psd1` in your home folder, and reads that file when it is imported.
+On Windows, that is `%UserProfile%\.atlassianps\config.psd1`.
 Updating or uninstalling the module leaves the file as it is.
 
 The file holds values only; the module never runs commands from it.
