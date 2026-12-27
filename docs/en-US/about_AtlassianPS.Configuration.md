@@ -48,14 +48,9 @@ being imported.
 ## Settings file
 
 The module needs no other module.
-It saves all settings to one file per user, and reads that file when it is imported.
-
-| Platform | File |
-|---|---|
-| Windows | `%AppData%/powershell/AtlassianPS/AtlassianPS.Configuration/Configuration.psd1` |
-| Linux and macOS | `~/.local/share/powershell/AtlassianPS/AtlassianPS.Configuration/Configuration.psd1` |
-
-On Linux and macOS, the first folder in `$XDG_CONFIG_DIRS` replaces `~/.local/share` if the variable is set.
+It saves all settings to `~/.atlassianps/config.psd1` in your home folder, and reads that file when it is imported.
+On Windows, that is `%UserProfile%\.atlassianps\config.psd1`.
+Updating or uninstalling the module leaves the file as it is.
 
 The file holds values only; the module never runs commands from it.
 Credentials and secure strings stored as settings are encrypted on Windows only; on Linux and macOS, anyone who can read the file can decode them.

@@ -22,6 +22,24 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Changed
 
+* Settings are saved in `~/.atlassianps/config.psd1` on every platform.
+  To keep your saved servers and settings, move the file of an earlier version once, before you import the module:
+
+  Windows:
+
+  ```powershell
+  $null = New-Item "$env:UserProfile/.atlassianps" -ItemType Directory -Force
+  Move-Item "$env:AppData/powershell/AtlassianPS/AtlassianPS.Configuration/Configuration.psd1" "$env:UserProfile/.atlassianps/config.psd1"
+  ```
+
+  Linux and macOS:
+
+  ```powershell
+  $null = New-Item ~/.atlassianps -ItemType Directory -Force
+  Move-Item ~/.local/share/powershell/AtlassianPS/AtlassianPS.Configuration/Configuration.psd1 ~/.atlassianps/config.psd1
+  ```
+
+  On Linux and macOS, use the first folder in `$env:XDG_CONFIG_DIRS` instead of `~/.local/share` if the variable is set.
 * Build and tests use disposable Configuration storage and preserve user profiles.
 * Server profiles hold only `Id`, `Name`, `Uri`, `Type` and custom `Headers`.
   `-Headers` of `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration` rejects headers that carry or may carry credentials, such as `Authorization`, `Cookie` or `X-API-Key`, headers the HTTP client manages, such as `Host` or `Content-Length`, and malformed names or values.
@@ -41,7 +59,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Removed
 
 * The dependency on the third-party modules `Configuration` and `Metadata`.
-  Settings files keep their location and format, and existing files still load.
+  Settings files keep their format.
   A settings file can hold only values: `Join-Path`, `Split-Path`, `ConvertFrom-StringData` and variables such as `$PSScriptRoot` in a file edited by hand are errors.
 * The additional settings files, by default in `%ProgramData%` and `%LocalAppData%` on Windows, and `/etc/xdg` and `~/.config` on Linux and macOS.
   The module reads only the file it saves to.

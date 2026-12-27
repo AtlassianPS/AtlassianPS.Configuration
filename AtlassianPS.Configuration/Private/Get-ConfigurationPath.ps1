@@ -4,7 +4,8 @@
         Get the path of the settings file.
 
     .DESCRIPTION
-        The location is the one of the PoshCode Configuration module, which wrote this file before version 0.3.0.
+        The file is in the home folder of the user, on every platform.
+        ATLASSIANPS_CONFIGURATION_ROOT replaces the folder in tests and builds.
 
     .EXAMPLE
         Get-ConfigurationPath
@@ -19,14 +20,8 @@
         $root = $env:ATLASSIANPS_CONFIGURATION_ROOT
         if (-not (Split-Path $root -IsAbsolute)) { throw 'Configuration root must be an absolute disposable path.' }
     }
-    elseif ($IsLinux -or $IsMacOS) {
-        $root = ("$env:XDG_CONFIG_DIRS" -split ':')[0]
-        if (-not $root) { $root = "$HOME/.local/share" }
-    }
-    else {
-        $root = $env:AppData
-        if (-not $root) { $root = [Environment]::GetFolderPath('ApplicationData') }
-    }
+    # $HOME can be a network drive in Windows PowerShell.
+    else { $root = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.atlassianps' }
 
-    Join-Path $root 'powershell/AtlassianPS/AtlassianPS.Configuration/Configuration.psd1'
+    Join-Path $root 'config.psd1'
 }

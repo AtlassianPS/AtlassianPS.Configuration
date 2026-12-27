@@ -8,31 +8,21 @@ Describe 'Get-ConfigurationPath' -Tag Unit {
 
     InModuleScope 'AtlassianPS.Configuration' {
         BeforeEach {
-            $variables = 'ATLASSIANPS_CONFIGURATION_ROOT', 'XDG_CONFIG_DIRS'
-            $script:saved = @{}
-            foreach ($name in $variables) {
-                $script:saved[$name] = [Environment]::GetEnvironmentVariable($name)
-                [Environment]::SetEnvironmentVariable($name, $null)
-            }
-            $script:file = 'powershell/AtlassianPS/AtlassianPS.Configuration/Configuration.psd1'
+            $script:savedRoot = $env:ATLASSIANPS_CONFIGURATION_ROOT
+            $env:ATLASSIANPS_CONFIGURATION_ROOT = $null
         }
         AfterEach {
-            foreach ($name in $script:saved.Keys) { [Environment]::SetEnvironmentVariable($name, $script:saved[$name]) }
+            $env:ATLASSIANPS_CONFIGURATION_ROOT = $script:savedRoot
         }
 
-        # These locations hold the file of existing users.
-        It 'uses the application data folder on Windows' -Skip:($IsLinux -or $IsMacOS) {
-            Get-ConfigurationPath | Should -Be (Join-Path ([Environment]::GetFolderPath('ApplicationData')) $script:file)
+        It 'uses the home folder of the user' {
+            Get-ConfigurationPath | Should -Be (Join-Path ([Environment]::GetFolderPath('UserProfile')) '.atlassianps/config.psd1')
         }
 
-        It 'uses the local share folder on Linux and macOS' -Skip:(-not ($IsLinux -or $IsMacOS)) {
-            Get-ConfigurationPath | Should -Be "$HOME/.local/share/$script:file"
-        }
+        It 'uses the configuration root instead' {
+            $env:ATLASSIANPS_CONFIGURATION_ROOT = "$TestDrive"
 
-        It 'uses the first folder of XDG_CONFIG_DIRS on Linux and macOS' -Skip:(-not ($IsLinux -or $IsMacOS)) {
-            $env:XDG_CONFIG_DIRS = '/missing:/usr'
-
-            Get-ConfigurationPath | Should -Be "/missing/$script:file"
+            Get-ConfigurationPath | Should -Be (Join-Path "$TestDrive" 'config.psd1')
         }
 
         It 'rejects a relative configuration root' {
