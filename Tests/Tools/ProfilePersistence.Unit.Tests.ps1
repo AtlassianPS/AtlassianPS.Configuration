@@ -36,7 +36,7 @@ Import-Module $Manifest
 $env:ATLASSIANPS_CONFIGURATION_ROOT = "$Root-other"
 Add-AtlassianServerConfiguration -Name work -Uri https://jira.example.com -Type Jira
 if (Test-Path "$Root-other") { throw 'The profile was saved to another file.' }
-if (-not (Get-ChildItem $Root -Recurse -Filter Configuration.psd1)) { throw 'The profile was not saved.' }
+if (-not (Get-ChildItem $Root -Recurse -Filter config.psd1)) { throw 'The profile was not saved.' }
 '@
         & $script:engine -NoLogo -NonInteractive -NoProfile -File $runner $script:manifest (Join-Path $TestDrive 'moved-root')
 
