@@ -22,6 +22,24 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Changed
 
+* Settings are saved in `~/.atlassianps/config.psd1` on every platform.
+  To keep your saved servers and settings, move the file of an earlier version once, before you import the module:
+
+  Windows:
+
+  ```powershell
+  $null = New-Item "$env:UserProfile/.atlassianps" -ItemType Directory -Force
+  Move-Item "$env:AppData/powershell/AtlassianPS/AtlassianPS.Configuration/Configuration.psd1" "$env:UserProfile/.atlassianps/config.psd1"
+  ```
+
+  Linux and macOS:
+
+  ```powershell
+  $null = New-Item ~/.atlassianps -ItemType Directory -Force
+  Move-Item ~/.local/share/powershell/AtlassianPS/AtlassianPS.Configuration/Configuration.psd1 ~/.atlassianps/config.psd1
+  ```
+
+  On Linux and macOS, use the first folder in `$env:XDG_CONFIG_DIRS` instead of `~/.local/share` if the variable is set.
 * Build and tests use disposable Configuration storage and preserve user profiles.
 * Server profiles hold only `Id`, `Name`, `Uri`, `Type` and custom `Headers`.
   `-Headers` of `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration` rejects headers that carry or may carry credentials, such as `Authorization`, `Cookie` or `X-API-Key`, headers the HTTP client manages, such as `Host` or `Content-Length`, and malformed names or values.
@@ -40,12 +58,22 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Removed
 
+* The dependency on the third-party modules `Configuration` and `Metadata`.
+  Settings files keep their format.
+  A settings file can hold only values: `Join-Path`, `Split-Path`, `ConvertFrom-StringData` and variables such as `$PSScriptRoot` in a file edited by hand are errors.
+* The additional settings files, by default in `%ProgramData%` and `%LocalAppData%` on Windows, and `/etc/xdg` and `~/.config` on Linux and macOS.
+  The module reads only the file it saves to.
 * The `-Session` parameter of `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration`, and the `Session` and `Certificate` properties of `AtlassianPS.ServerData`.
   Supply authentication when connecting with the product module.
 
 ### Fixed
 
 * Server profiles preserve header names such as `Keys`, numeric strings and names containing apostrophes across sessions.
+* A settings file with damaged credentials or secure strings stops the import; before, the next save replaced the damaged values.
+* A value that cannot be loaded again, such as an empty secure string, stops the save; the settings file and the setting keep their previous values.
+* Servers saved under other settings than `ServerList` lose the user information, query and fragment of their URI too.
+* Names with typographic quotes such as `’`, and user names with `$`, no longer make the settings file unreadable.
+* Lists inside lists keep their structure.
 * Failed profile saves leave the active server list unchanged so you can retry the operation.
 * Debug and verbose messages name the calling function of another module without `-Cmdlet $PSCmdlet`.
 * Debug and verbose messages honor the calling command's switches across module boundaries.

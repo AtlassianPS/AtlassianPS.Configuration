@@ -45,11 +45,16 @@ This module stores the latest configuration in memory to disk.
 By doing so, the module is able to retrieve the last known configuration when
 being imported.
 
-> AtlassianPS.Configuration uses
-> [PoshCode/Configuration](https://github.com/PoshCode/Configuration) for importing and
-> exporting the configuration.  
-> Where the configuration is exported and how the configuration is imported is
-> described [here](https://github.com/PoshCode/Configuration#how-it-works)
+## Settings file
+
+The module needs no other module.
+It saves all settings to `~/.atlassianps/config.psd1` in your home folder, and reads that file when it is imported.
+On Windows, that is `%UserProfile%\.atlassianps\config.psd1`.
+Updating or uninstalling the module leaves the file as it is.
+
+The file holds values only; the module never runs commands from it.
+Credentials and secure strings stored as settings are encrypted on Windows only; on Linux and macOS, anyone who can read the file can decode them.
+If the file cannot be read, importing the module fails with its path, and the file stays as it is.
 
 # EXAMPLES
 

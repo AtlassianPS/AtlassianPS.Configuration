@@ -10,9 +10,6 @@ Describe "General project validation" -Tag Build {
 
         $script:manifestData = Import-PowerShellDataFile -Path $env:BHManifestToTest
     }
-    AfterEach {
-        Get-ChildItem TestDrive:\FunctionCalled* | Remove-Item
-    }
 
     It "passes Test-ModuleManifest" {
         { Test-ModuleManifest -Path $env:BHManifestToTest -ErrorAction Stop } | Should -Not -Throw
@@ -43,44 +40,8 @@ Describe "General project validation" -Tag Build {
         [Version]$manifest.Version | Should -BeOfType [Version]
     }
 
-    It "requires Configuration" {
-        $requiredModules = @(
-            foreach ($requiredModule in @($manifestData.RequiredModules)) {
-                if ($requiredModule -is [string]) {
-                    $requiredModule
-                    continue
-                }
-
-                if ($requiredModule -is [hashtable]) {
-                    $requiredModule.ModuleName
-                    continue
-                }
-
-                if ($requiredModule.PSObject.Properties.Name -contains 'ModuleName') {
-                    $requiredModule.ModuleName
-                }
-            }
-        )
-        $requiredModules | Should -Contain 'Configuration'
-    }
-
-    It "loads Configuration into the global scope" {
-        Remove-Module Configuration -Force -ErrorAction SilentlyContinue
-        (Get-Module).Name | Should -Not -Contain Configuration
-        Import-Module $script:moduleToTest -Force
-        (Get-Module).Name | Should -Contain Configuration
-
-        Remove-Module $env:BHProjectName -ErrorAction SilentlyContinue
-    }
-
-    It "loads saved configurations states on import" {
-        Test-Path "TestDrive:\FunctionCalled.Import-Configuration.txt" | Should -Be $false
-
-        New-Alias -Name Import-Configuration -Value LogCall -Scope Global
-        Import-Module $script:moduleToTest
-        Remove-Item alias:\Import-Configuration -ErrorAction SilentlyContinue
-
-        "TestDrive:\FunctionCalled.Import-Configuration.txt" | Should -FileContentMatchExactly "Import-Configuration"
+    It "requires no other module" {
+        $manifestData.RequiredModules | Should -BeNullOrEmpty
     }
 
     It "module is imported with default prefix" {

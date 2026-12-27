@@ -183,5 +183,3 @@ For more information, see about_CommonParameters
 [Set-Configuration](../Set-Configuration/)
 
 [Remove-Configuration](../Remove-Configuration/)
-
-[Export-Configuration](https://github.com/PoshCode/Configuration)

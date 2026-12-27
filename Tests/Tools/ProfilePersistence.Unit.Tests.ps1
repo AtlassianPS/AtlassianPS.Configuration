@@ -7,7 +7,43 @@ Describe 'Profile persistence in a fresh process' -Tag Unit {
         $script:engine = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
     }
 
-    It 'round trips apostrophes through actual Configuration metadata storage' {
+    It 'saves and loads with no other module available' {
+        $runner = Join-Path $TestDrive 'no-modules.ps1'
+        Set-Content $runner @'
+param($Manifest, $Root)
+$ErrorActionPreference = 'Stop'
+$env:PSModulePath = Join-Path $PSHOME Modules
+$env:ATLASSIANPS_CONFIGURATION_ROOT = $Root
+Import-Module $Manifest
+Add-AtlassianServerConfiguration -Name work -Uri https://jira.example.com -Type Jira
+Remove-Module AtlassianPS.Configuration -Force
+Import-Module $Manifest
+if ((Get-AtlassianServerConfiguration -Name work).Uri.Host -ne 'jira.example.com') { throw 'The profile did not load.' }
+if (Get-Module Metadata, Configuration) { throw 'A third-party module was loaded.' }
+'@
+        & $script:engine -NoLogo -NonInteractive -NoProfile -File $runner $script:manifest (Join-Path $TestDrive 'no-modules')
+
+        $LASTEXITCODE | Should -Be 0
+    }
+
+    It 'saves to the file it loaded after the environment changed' {
+        $runner = Join-Path $TestDrive 'moved-root.ps1'
+        Set-Content $runner @'
+param($Manifest, $Root)
+$ErrorActionPreference = 'Stop'
+$env:ATLASSIANPS_CONFIGURATION_ROOT = $Root
+Import-Module $Manifest
+$env:ATLASSIANPS_CONFIGURATION_ROOT = "$Root-other"
+Add-AtlassianServerConfiguration -Name work -Uri https://jira.example.com -Type Jira
+if (Test-Path "$Root-other") { throw 'The profile was saved to another file.' }
+if (-not (Get-ChildItem $Root -Recurse -Filter config.psd1)) { throw 'The profile was not saved.' }
+'@
+        & $script:engine -NoLogo -NonInteractive -NoProfile -File $runner $script:manifest (Join-Path $TestDrive 'moved-root')
+
+        $LASTEXITCODE | Should -Be 0
+    }
+
+    It 'round trips apostrophes' {
         $runner = Join-Path $TestDrive 'profile-roundtrip.ps1'
         Set-Content $runner @'
 param($Manifest, $Root)
@@ -26,7 +62,7 @@ exit 0
         $LASTEXITCODE | Should -Be 0
     }
 
-    It 'round trips custom headers through actual Configuration metadata storage' {
+    It 'round trips custom headers' {
         $runner = Join-Path $TestDrive 'header-roundtrip.ps1'
         Set-Content $runner @'
 param($Manifest, $Root)

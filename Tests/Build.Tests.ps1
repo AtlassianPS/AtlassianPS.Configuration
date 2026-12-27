@@ -21,17 +21,9 @@ Describe "Validation of build environment" -Tag Unit {
     }
 
     Context "Profile safety" {
-        It "uses disposable paths after Configuration reimport and preserves profile files" {
-            $sentinel = Join-Path $TestDrive 'Configuration.psd1'
-            Set-Content -LiteralPath $sentinel -Value 'saved-profile-sentinel'
-            $before = (Get-FileHash -LiteralPath $sentinel).Hash
-            Remove-Module AtlassianPS.Configuration, Configuration -Force -ErrorAction SilentlyContinue
-            Import-Module $moduleToTest -ErrorAction Stop
-            foreach ($scope in @('User', 'Enterprise', 'Machine')) {
-                $path = Configuration\Get-ConfigurationPath -CompanyName AtlassianPS -Name AtlassianPS.Configuration -Scope $scope
-                $path | Should -BeLike ($env:ATLASSIANPS_CONFIGURATION_ROOT + '*')
-            }
-            (Get-FileHash -LiteralPath $sentinel).Hash | Should -Be $before
+        It "uses a disposable path" {
+            & (Get-Module AtlassianPS.Configuration) { $script:SettingsFile } |
+                Should -BeLike ($env:ATLASSIANPS_CONFIGURATION_ROOT + '*')
         }
 
         It "does not retain real-profile cleanup entry points" {

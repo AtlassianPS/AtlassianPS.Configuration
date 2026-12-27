@@ -301,14 +301,6 @@ function Get-FileEncoding {
     }
 }
 
-function global:LogCall {
-    if (-not (Test-Path TestDrive:\)) {
-        throw "This function only works inside pester"
-    }
-
-    Set-Content -Value "$($MyInvocation.InvocationName) $($MyInvocation.UnBoundArguments -join ' ')" -Path "TestDrive:\FunctionCalled.$($MyInvocation.InvocationName).txt" -Force
-}
-
 # Compatibility wrapper used by existing tests.
 function Invoke-InitTest {
     [CmdletBinding()]

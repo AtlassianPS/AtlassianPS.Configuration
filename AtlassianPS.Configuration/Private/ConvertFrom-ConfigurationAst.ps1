@@ -1,0 +1,111 @@
+﻿function ConvertFrom-ConfigurationAst {
+    <#
+    .SYNOPSIS
+        Convert a parsed value of a settings file to an object.
+
+    .DESCRIPTION
+        Supports hashtables, arrays, constants and the type names that ConvertTo-ConfigurationText writes, such as (AtlassianPSServerData -Id 1 ...).
+        The type names look like commands but nothing is invoked; any other command is an error.
+
+    .EXAMPLE
+        ConvertFrom-ConfigurationAst -Ast $ast.EndBlock.Statements[0]
+
+        Returns the value of the first statement.
+    #>
+    [CmdletBinding()]
+    [OutputType([Object])]
+    param(
+        [Parameter( Mandatory )]
+        [System.Management.Automation.Language.Ast]
+        $Ast
+    )
+
+    while ($true) {
+        if ($Ast -is [System.Management.Automation.Language.PipelineAst] -and $Ast.PipelineElements.Count -eq 1) { $Ast = $Ast.PipelineElements[0] }
+        elseif ($Ast -is [System.Management.Automation.Language.CommandExpressionAst]) { $Ast = $Ast.Expression }
+        elseif ($Ast -is [System.Management.Automation.Language.ParenExpressionAst]) { $Ast = $Ast.Pipeline }
+        else { break }
+    }
+
+    if ($Ast -is [System.Management.Automation.Language.HashtableAst]) {
+        $table = @{}
+        foreach ($pair in $Ast.KeyValuePairs) {
+            $key = ConvertFrom-ConfigurationAst -Ast $pair.Item1
+            $table[$key] = ConvertFrom-ConfigurationAst -Ast $pair.Item2
+        }
+        return $table
+    }
+    if ($Ast -is [System.Management.Automation.Language.ArrayLiteralAst]) {
+        return , @(foreach ($element in $Ast.Elements) { , (ConvertFrom-ConfigurationAst -Ast $element) })
+    }
+    if ($Ast -is [System.Management.Automation.Language.ArrayExpressionAst]) {
+        $items = @(
+            foreach ($statement in $Ast.SubExpression.Statements) {
+                # @(1, 2) holds one statement with two items, so its value is unrolled as PowerShell does.
+                $value = ConvertFrom-ConfigurationAst -Ast $statement
+                $value
+            }
+        )
+        return , $items
+    }
+    if ($Ast -isnot [System.Management.Automation.Language.CommandAst]) {
+        try { $value = $Ast.SafeGetValue() }
+        catch { throw "line $($Ast.Extent.StartLineNumber) holds an expression instead of a value." }
+        return $value
+    }
+
+    $line = $Ast.Extent.StartLineNumber
+    $typeName = $Ast.GetCommandName()
+    $definition = if ($typeName) { (Get-ConfigurationTypeDefinition)[$typeName] }
+    # Errors never repeat unknown text of the file, which may hold a password.
+    if (-not $definition) { throw "line $line uses a command or type that is not supported." }
+    $fields = $definition.Required + $definition.Optional
+
+    $data = @{}
+    $position = 0
+    $fieldName = $null
+    foreach ($element in ($Ast.CommandElements | Select-Object -Skip 1)) {
+        if ($element -is [System.Management.Automation.Language.CommandParameterAst]) {
+            if ($fieldName) { break }
+            $fieldName = $element.ParameterName
+            if ($element.Argument) { break }
+            continue
+        }
+        if (-not $fieldName) { $fieldName = $fields[$position++] }
+        if ($fieldName -notin $fields) { throw "line $line has a value that '$typeName' does not support." }
+        if ($data.ContainsKey($fieldName)) { throw "line $line sets '$fieldName' of '$typeName' twice." }
+
+        # Unquoted encrypted text can look like a number, so only its literal text is right.
+        $data[$fieldName] = if ($fieldName -eq 'EncryptedText') { $element.Extent.Text.Trim("'`"") }
+        else { ConvertFrom-ConfigurationAst -Ast $element }
+        $fieldName = $null
+    }
+    if (-not $fieldName) {
+        $fieldName = $definition.Required | Where-Object { $null -eq $data[$_] } | Select-Object -First 1
+    }
+    if ($fieldName) { throw "line $line has a '$typeName' without one of its values." }
+
+    try {
+        switch ($typeName) {
+            'AtlassianPSMessageStyle' { [AtlassianPS.MessageStyle]$data }
+            'AtlassianPSServerData' {
+                # Older versions saved URIs with user information, queries and fragments; drop them before anything shows the profile.
+                # A failed -as leaves no error with the address in $Error.
+                $data['Uri'] = Remove-UriSecret -Uri ($data['Uri'] -as [Uri])
+                [AtlassianPS.ServerData]$data
+            }
+            'ConvertTo-SecureString' { ConvertTo-SecureString -String $data['EncryptedText'] -ErrorAction Stop }
+            'PSCredential' { [PSCredential]::new($data['UserName'], (ConvertTo-SecureString -String $data['EncryptedText'] -ErrorAction Stop)) }
+            'PSObject' {
+                $object = [PSCustomObject][Hashtable]$data['Property']
+                if ($data['TypeName']) { $object.PSTypeNames.Clear() }
+                foreach ($name in $data['TypeName']) { $object.PSTypeNames.Add($name) }
+                $object
+            }
+            'ScriptBlock' { [ScriptBlock]::Create($data['Value']) }
+            # Guid, DateTime, DateTimeOffset and ConsoleColor
+            default { [System.Management.Automation.LanguagePrimitives]::ConvertTo($data['Value'], [Type]$typeName) }
+        }
+    }
+    catch { throw "line $line holds a value that is not valid for '$typeName'." }
+}

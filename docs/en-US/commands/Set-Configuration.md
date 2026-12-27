@@ -22,9 +22,7 @@ Set-AtlassianConfiguration [-Name] <String> [[-Value] <Object>] [-Append] [-Pass
 
 ## DESCRIPTION
 
-Stores a key/value pair to the configuration.
-
-This is only available in the current sessions, unless exported.
+Stores a key/value pair in the configuration and saves it to the settings file.
 
 ## EXAMPLES
 
@@ -125,5 +123,3 @@ For more information, see about_CommonParameters
 [Get-Configuration](../Get-Configuration/)
 
 [Remove-Configuration](../Remove-Configuration/)
-
-[Export-Configuration](https://github.com/PoshCode/Configuration)

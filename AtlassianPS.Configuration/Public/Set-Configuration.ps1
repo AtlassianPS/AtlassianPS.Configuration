@@ -36,7 +36,6 @@
         Write-Verbose "Function started"
 
         $reservedNames = @('ServerList')
-        $configurationChanged = $false
     }
 
     process {
@@ -82,9 +81,14 @@
         Write-Verbose "Storing value [$dataType] to [name = $Name]"
 
         if ($PSCmdlet.ShouldProcess($Name, "Set configuration value")) {
-            $script:Configuration.Remove($Name)
-            $script:Configuration.Add($Name, $Value)
-            $configurationChanged = $true
+            $previousConfiguration = $script:Configuration.Clone()
+            $script:Configuration[$Name] = $Value
+            try { Save-Configuration }
+            catch {
+                # A value that cannot be saved would make every later save fail too.
+                $script:Configuration = $previousConfiguration
+                throw
+            }
 
             if ($Passthru) {
                 Get-Configuration -Name $Name
@@ -93,10 +97,6 @@
     }
 
     end {
-        if ($configurationChanged) {
-            Save-Configuration
-        }
-
         Write-Verbose "Function ended"
     }
 }
