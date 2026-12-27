@@ -14,12 +14,20 @@
         $Product
     )
 
+    begin {
+        Write-Verbose "Function started"
+    }
+
     process {
         Write-DebugMessage -BoundParameters $PSBoundParameters
 
-        $saved = @(Import-SavedCredential)
-        $remaining = @($saved | Where-Object { $_['Product'] -ne $Product -or $_['Name'] -ne $Name })
-        if ($remaining.Count -eq $saved.Count) {
+        $others = @()
+        $existing = $null
+        foreach ($entry in Import-SavedCredential) {
+            if ($entry['Product'] -eq $Product -and $entry['Name'] -eq $Name) { $existing = $entry }
+            else { $others += $entry }
+        }
+        if (-not $existing) {
             $writeErrorSplat = @{
                 ExceptionType = "System.ApplicationException"
                 Message       = "No $Product credential named '$Name' is saved."
@@ -32,7 +40,11 @@
         }
 
         if ($PSCmdlet.ShouldProcess("${Product}:$Name", "Remove saved credential")) {
-            Export-SavedCredential -Entry $remaining
+            Export-SavedCredential -Entry $others
         }
+    }
+
+    end {
+        Write-Verbose "Function ended"
     }
 }

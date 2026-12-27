@@ -8,6 +8,10 @@
         $Connection
     )
 
+    begin {
+        Write-Verbose "Function started"
+    }
+
     process {
         Write-DebugMessage -BoundParameters $PSBoundParameters
 
@@ -63,5 +67,9 @@
                 Write-Warning "The credential is saved without encryption in $script:CredentialFile. Only your user account can open the file."
             }
         }
+    }
+
+    end {
+        Write-Verbose "Function ended"
     }
 }

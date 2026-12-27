@@ -33,8 +33,13 @@ Describe 'Remove-SavedCredential' -Tag Unit {
             Import-SavedCredential | Should -BeNullOrEmpty
         }
 
-        It 'reports a credential that is not saved' {
-            { Remove-SavedCredential -Name missing -Product Jira -ErrorAction Stop } | Should -Throw "*No Jira credential named 'missing'*"
+        It 'removes nothing and reports an error when <Case>' -ForEach @(
+            @{ Case = 'the name is not saved'; Name = 'missing'; Product = 'Jira' }
+            @{ Case = 'the name is saved only for another product'; Name = 'lab'; Product = 'Confluence' }
+        ) {
+            { Remove-SavedCredential -Name $Name -Product $Product -ErrorAction Stop } | Should -Throw "*No $Product credential named '$Name'*"
+
+            Import-SavedCredential | Should -HaveCount 3
         }
 
         It 'removes nothing with -WhatIf' {
