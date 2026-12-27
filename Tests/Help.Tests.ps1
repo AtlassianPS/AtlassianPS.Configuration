@@ -97,7 +97,7 @@ Describe "Help tests" -Tag "Documentation", "Build" {
             '| `{0}` | [{1}](/docs/{2}/commands/{1}/) |' -f $command.CommandName, $command.DocumentationName, $moduleName
         }
         $indexRows = Get-Content "$projectRoot/docs/en-US/commands/index.md" |
-            Where-Object { $_ -like '|*' } |
+            Where-Object { $_ -like '*|*' } |
             Select-Object -Skip 2
 
         $drift = Compare-Object @($expectedRows) @($indexRows) -CaseSensitive |
