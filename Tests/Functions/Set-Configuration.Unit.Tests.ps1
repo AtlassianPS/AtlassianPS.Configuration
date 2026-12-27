@@ -116,6 +116,16 @@ Describe "Set-Configuration" -Tag Unit {
                 (Get-Configuration | Where-Object Name -eq "Foo").Value | Should -Be "lorem ipsum"
             }
 
+            It "saves each setting of a pipeline that stops early" {
+                {
+                    [PSCustomObject]@{ Name = "Foo"; Value = "New Value" }, [PSCustomObject]@{ Name = "ServerList"; Value = "broken" } |
+                        Set-Configuration -ErrorAction Stop
+                } | Should -Throw
+
+                (Get-Configuration | Where-Object Name -eq "Foo").Value | Should -Be "New Value"
+                Should -Invoke "Save-Configuration" -ModuleName "AtlassianPS.Configuration" -Exactly -Times 1 -Scope It
+            }
+
             It "appends a value to an entry" {
                 Get-Configuration | Should -HaveCount 4
                 (Get-Configuration | Where-Object Name -eq "Bar").Value | Should -Be 42
