@@ -117,10 +117,9 @@ Describe "Set-Configuration" -Tag Unit {
             }
 
             It "saves each setting of a pipeline that stops early" {
-                {
-                    [PSCustomObject]@{ Name = "Foo"; Value = "New Value" }, [PSCustomObject]@{ Name = "ServerList"; Value = "broken" } |
-                        Set-Configuration -ErrorAction Stop
-                } | Should -Throw
+                $settings = [PSCustomObject]@{ Name = "Foo"; Value = "New Value" }, [PSCustomObject]@{ Name = "ServerList"; Value = "broken" }
+
+                { $settings | Set-Configuration -ErrorAction Stop } | Should -Throw
 
                 (Get-Configuration | Where-Object Name -eq "Foo").Value | Should -Be "New Value"
                 Should -Invoke "Save-Configuration" -ModuleName "AtlassianPS.Configuration" -Exactly -Times 1 -Scope It
