@@ -74,6 +74,8 @@ Export-ModuleMember -Function $PublicFunctions.BaseName -Alias *
 
 # Saves go to the file that was read, even if the environment changes during the session.
 $script:SettingsFile = Get-ConfigurationPath
+# Credentials have their own file, so that settings can be backed up and shared, and saving a setting never rewrites a secret.
+$script:CredentialFile = Join-Path (Split-Path $script:SettingsFile) 'credentials.psd1'
 [Hashtable]$script:Configuration = Import-ConfigurationFile -Path "$PSScriptRoot/Configuration.psd1"
 if (Test-Path -LiteralPath $script:SettingsFile) {
     foreach ($setting in (Import-ConfigurationFile -Path $script:SettingsFile).GetEnumerator()) {

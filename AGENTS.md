@@ -43,6 +43,7 @@ Keep stable acquisition as the default.
 - Keep `ServerList` entries compatible with `[AtlassianPS.ServerData]` serialization/deserialization.
 - Keep reading the type names that older versions wrote to settings files, defined in `Get-ConfigurationTypeDefinition`.
 - Persist config only through `Save-Configuration`; it intentionally strips user information, queries and fragments from `ServerList[].Uri` before export.
+- Keep credentials out of the settings file; persist them only through `Save-Credential`.
 - Add no runtime dependency on a third-party module; `RequiredModules` stays empty.
 - Do not rename/remove persisted keys or change semantics without migration coverage and regression tests.
 

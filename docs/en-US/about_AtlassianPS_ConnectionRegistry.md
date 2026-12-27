@@ -47,6 +47,8 @@ The product validates a candidate with its own API before registering it:
 | `BaseUri` | The address that requests go to. It is `Uri` unless `SetEndpoint` records another one, such as the Cloud API gateway. |
 | `SetEndpoint(baseUri, siteUri, cloudId)` | Records the discovered API endpoint, browser site and Cloud ID. Call it before `SetValidationResult`. |
 | `SetValidationResult(deploymentType, username)` | Records `Cloud`, `Server` or `Data Center` and the validated user. Registration requires it. |
+| `AuthenticationUsername` | The email address or username that the user signed in with. `Username` is the validated user, which is an account ID on Cloud. |
+| `GetSecret()` | Returns a SecureString copy of the token or password, or `$null` for anonymous connections. The caller disposes it. |
 | `GetAuthorizationHeader()` | Returns the Authorization header value, or `$null` for anonymous connections. |
 | `GetRequestHeaders(destination)` | Returns a new case-insensitive hashtable of the custom headers for a request to the absolute URI `destination`. It is empty unless `destination` has the scheme, host and port of the URI passed to `NewCandidate`. |
 | `GetWebSession()` | Returns the connection's web session. |
@@ -58,6 +60,12 @@ A name in use for another user fails in `Register`, because the user is known on
 Both setters work only before registration.
 The caller owns a candidate and its copied secret until `Register` succeeds, so it disposes a candidate that was not registered.
 Errors from these methods reach PowerShell wrapped in a MethodInvocationException; report the inner exception to users.
+
+### Saved credentials
+
+`Save-AtlassianCredential` saves the credential of a registered connection.
+When the user supplies no authentication, call `Get-AtlassianSavedCredential` with the product, the connection name and the address, and pass the result to `NewCandidate`.
+Always pass `-Uri`, so that a credential goes only to the address it was saved for.
 
 ### Resolving a connection
 
