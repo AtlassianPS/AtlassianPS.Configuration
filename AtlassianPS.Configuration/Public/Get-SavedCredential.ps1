@@ -27,10 +27,10 @@
         Write-DebugMessage -BoundParameters $PSBoundParameters
 
         foreach ($entry in Import-SavedCredential) {
-            if ($Name -and $entry['Name'] -ne $Name) { continue }
-            if ($Product -and $entry['Product'] -ne $Product) { continue }
+            if ($Name -and ($entry['Name'] -ne $Name)) { continue }
+            if ($Product -and ($entry['Product'] -ne $Product)) { continue }
             # Compare the whole address: another site can share the host.
-            if ($Uri -and [Uri]$entry['Uri'] -ne [Uri]$Uri.AbsoluteUri.TrimEnd('/')) { continue }
+            if ($Uri -and ([Uri]$entry['Uri'] -ne [Uri]$Uri.AbsoluteUri.TrimEnd('/'))) { continue }
 
             # Windows decrypts only what the same user saved on the same computer; the entry stays visible so that it can be removed.
             $secret = $null

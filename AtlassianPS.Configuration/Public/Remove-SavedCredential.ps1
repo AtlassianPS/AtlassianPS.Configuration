@@ -24,7 +24,7 @@
         $others = @()
         $existing = $null
         foreach ($entry in Import-SavedCredential) {
-            if ($entry['Product'] -eq $Product -and $entry['Name'] -eq $Name) { $existing = $entry }
+            if (($entry['Product'] -eq $Product) -and ($entry['Name'] -eq $Name)) { $existing = $entry }
             else { $others += $entry }
         }
         if (-not $existing) {

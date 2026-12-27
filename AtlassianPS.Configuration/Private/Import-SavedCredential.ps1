@@ -25,7 +25,7 @@
     foreach ($entry in $content['Credentials']) {
         # A failed -as leaves no error with the address in $Error.
         $uri = if ($entry -is [Hashtable]) { $entry['Uri'] -as [Uri] }
-        $isEndpoint = $uri.Scheme -in 'http', 'https' -and -not ($uri.UserInfo -or $uri.Query -or $uri.Fragment)
+        $isEndpoint = ($uri.Scheme -in 'http', 'https') -and -not ($uri.UserInfo -or $uri.Query -or $uri.Fragment)
         if (-not $isEndpoint -or -not $entry['Product'] -or -not $entry['Name']) {
             throw "Cannot read credentials file '$script:CredentialFile': it holds an entry without a product, name or valid address."
         }

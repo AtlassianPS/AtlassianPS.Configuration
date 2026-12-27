@@ -16,7 +16,7 @@
         Write-DebugMessage -BoundParameters $PSBoundParameters
 
         # Only a registered connection has a credential that the product accepted.
-        if ($Connection.State -ne 'Active' -or $Connection.AuthenticationMode -eq 'Anonymous') {
+        if (($Connection.State -ne 'Active') -or ($Connection.AuthenticationMode -eq 'Anonymous')) {
             $writeErrorSplat = @{
                 ExceptionType = "System.ArgumentException"
                 Message       = "The connection '$($Connection.Name)' is not active or has no credential to save."
@@ -31,10 +31,10 @@
         $others = @()
         $existing = $null
         foreach ($entry in Import-SavedCredential) {
-            if ($entry['Product'] -eq $Connection.Product -and $entry['Name'] -eq $Connection.Name) { $existing = $entry }
+            if (($entry['Product'] -eq $Connection.Product) -and ($entry['Name'] -eq $Connection.Name)) { $existing = $entry }
             else { $others += $entry }
         }
-        if ($existing -and [Uri]$existing['Uri'] -ne $Connection.Uri) {
+        if ($existing -and ([Uri]$existing['Uri'] -ne $Connection.Uri)) {
             $writeErrorSplat = @{
                 ExceptionType = "System.InvalidOperationException"
                 Message       = "A $($Connection.Product) credential named '$($Connection.Name)' is already saved for $($existing['Uri']). Connect with another name, or remove the saved credential first."
