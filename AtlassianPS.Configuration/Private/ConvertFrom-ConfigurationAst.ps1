@@ -57,7 +57,8 @@
     $line = $Ast.Extent.StartLineNumber
     $typeName = $Ast.GetCommandName()
     $definition = if ($typeName) { (Get-ConfigurationTypeDefinition)[$typeName] }
-    if (-not $definition) { throw "line $line uses '$typeName', which is not a supported type." }
+    # Errors never repeat unknown text of the file, which may hold a password.
+    if (-not $definition) { throw "line $line uses a command or type that is not supported." }
     $fields = $definition.Required + $definition.Optional
 
     $data = @{}
@@ -82,7 +83,7 @@
     if (-not $fieldName) {
         $fieldName = $definition.Required | Where-Object { $null -eq $data[$_] } | Select-Object -First 1
     }
-    if ($fieldName) { throw "line $line has no value for '$fieldName' of '$typeName'." }
+    if ($fieldName) { throw "line $line has a '$typeName' without one of its values." }
 
     try {
         switch ($typeName) {
@@ -105,6 +106,5 @@
             default { [System.Management.Automation.LanguagePrimitives]::ConvertTo($data['Value'], [Type]$typeName) }
         }
     }
-    # The original message can repeat the value, which may hold a password.
     catch { throw "line $line holds a value that is not valid for '$typeName'." }
 }

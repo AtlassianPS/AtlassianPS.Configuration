@@ -85,6 +85,8 @@ Q = 'two'
         It 'keeps secrets in <Name> out of the error' -ForEach @(
             @{ Name = 'an invalid address'; Text = "@{ A = (AtlassianPSServerData -Id 1 -Name a -Uri 'https://user:s3cret@a.example:99999/?token=s3cret' -Type Jira) }" }
             @{ Name = 'damaged encrypted text'; Text = "@{ A = (ConvertTo-SecureString 's3cret') }" }
+            @{ Name = 'an address without quotes'; Text = "@{ A = https://user:s3cret@a.example/ }" }
+            @{ Name = 'an unknown parameter'; Text = "@{ A = (AtlassianPSMessageStyle -s3cret) }" }
             @{ Name = 'text with a syntax error'; Text = "@{ A = 'x's3cret }" }
         ) {
             $message = try { Read-SettingText $Text } catch { "$_" }
