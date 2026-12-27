@@ -90,7 +90,8 @@
             'AtlassianPSMessageStyle' { [AtlassianPS.MessageStyle]$data }
             'AtlassianPSServerData' {
                 # Older versions saved URIs with user information, queries and fragments; drop them before anything shows the profile.
-                $data['Uri'] = Remove-UriSecret -Uri $data['Uri']
+                # A failed -as leaves no error with the address in $Error.
+                $data['Uri'] = Remove-UriSecret -Uri ($data['Uri'] -as [Uri])
                 [AtlassianPS.ServerData]$data
             }
             'ConvertTo-SecureString' { ConvertTo-SecureString -String $data['EncryptedText'] -ErrorAction Stop }

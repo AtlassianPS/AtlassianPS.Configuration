@@ -89,10 +89,12 @@ Q = 'two'
             @{ Name = 'an unknown parameter'; Text = "@{ A = (AtlassianPSMessageStyle -s3cret) }" }
             @{ Name = 'text with a syntax error'; Text = "@{ A = 'x's3cret }" }
         ) {
+            $global:Error.Clear()
             $message = try { Read-SettingText $Text } catch { "$_" }
 
             $message | Should -BeLike '*Configuration.psd1*line 1*'
             $message | Should -Not -BeLike '*s3cret*'
+            $global:Error.Exception.Message | Should -Not -BeLike '*s3cret*'
         }
     }
 }
