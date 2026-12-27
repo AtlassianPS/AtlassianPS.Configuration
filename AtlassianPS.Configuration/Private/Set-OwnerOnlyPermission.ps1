@@ -37,8 +37,9 @@
 
     # Some network drives report success and keep the old permissions.
     $item = Get-Item -LiteralPath $Path -Force
-    # chmod changes the target of a link; the link itself always shows full access.
-    if ($item.LinkType -eq 'SymbolicLink') { $item = Get-Item -LiteralPath $item.ResolveLinkTarget($true).FullName -Force }
+    # chmod changes the target of a linked folder; the link itself always shows full access.
+    # With the slash, the system follows the link like chmod does; ResolveLinkTarget can return another folder.
+    if ($item.LinkType -eq 'SymbolicLink') { $item = Get-Item -LiteralPath "$Path/" -Force }
     # A folder can also have the setgid or sticky bit, shown as S or T.
     if ($item.UnixMode -cnotmatch '--[-S]--[-T]$') { throw "Cannot restrict '$Path' to your user account." }
 }

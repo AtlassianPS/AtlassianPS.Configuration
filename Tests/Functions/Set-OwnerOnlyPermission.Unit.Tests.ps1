@@ -55,11 +55,24 @@ Describe 'Set-OwnerOnlyPermission' -Tag Unit -Skip:(-not ($IsLinux -or $IsMacOS)
         It 'restricts the target of a linked folder' {
             $target = New-Item -Path (Join-Path $TestDrive 'dotfiles') -ItemType Directory
             chmod 755 $target
-            $link = New-Item -Path (Join-Path $TestDrive '.linked') -ItemType SymbolicLink -Value $target
+            $link = Join-Path $TestDrive '.linked'
+            ln -s $target $link
 
             Set-OwnerOnlyPermission -Path $link -Mode 700
 
             (Get-Item -LiteralPath $target).UnixMode | Should -Be 'drwx------'
+        }
+
+        It 'checks the folder that chmod changes when a link leads through another link' {
+            $null = New-Item -Path (Join-Path $TestDrive 'real/nest'), (Join-Path $TestDrive 'real/folder'), (Join-Path $TestDrive 'home/folder') -ItemType Directory
+            chmod 755 (Join-Path $TestDrive 'real/folder')
+            chmod 700 (Join-Path $TestDrive 'home/folder')
+            ln -s ../real/nest (Join-Path $TestDrive 'home/hop')
+            $link = Join-Path $TestDrive 'home/.linked'
+            ln -s hop/../folder $link
+            Mock chmod { $global:LASTEXITCODE = 0 }
+
+            { Set-OwnerOnlyPermission -Path $link -Mode 700 } | Should -Throw 'Cannot restrict*'
         }
 
         It 'accepts a folder with the setgid and sticky bits' {
