@@ -39,6 +39,10 @@ Describe 'Import-SavedCredential' -Tag Unit {
             @{ Case = 'an entry without an address'; Text = "@{ Credentials = @(@{ Product = 'Jira'; Name = 'work'; Secret = 'sentinel' }) }" }
             @{ Case = 'an address that is not valid'; Text = "@{ Credentials = @(@{ Product = 'Jira'; Name = 'work'; Uri = 'https://user:sentinel@bad host' }) }" }
             @{ Case = 'an address with a password'; Text = "@{ Credentials = @(@{ Product = 'Jira'; Name = 'work'; Uri = 'https://user:sentinel@example.com' }) }" }
+            @{ Case = 'an address with a query'; Text = "@{ Credentials = @(@{ Product = 'Jira'; Name = 'work'; Uri = 'https://example.com/?token=sentinel' }) }" }
+            @{ Case = 'an address with a fragment'; Text = "@{ Credentials = @(@{ Product = 'Jira'; Name = 'work'; Uri = 'https://example.com/#sentinel' }) }" }
+            @{ Case = 'an address that is not HTTP'; Text = "@{ Credentials = @(@{ Product = 'Jira'; Name = 'work'; Uri = 'ftp://sentinel.example.com' }) }" }
+            @{ Case = 'a relative address'; Text = "@{ Credentials = @(@{ Product = 'Jira'; Name = 'work'; Uri = 'sentinel' }) }" }
             @{ Case = 'another list'; Text = "@{ Credential = @(@{ Name = 'sentinel' }) }" }
             @{ Case = 'an entry that is not a table'; Text = "@{ Credentials = @('sentinel') }" }
             @{ Case = 'a syntax error'; Text = "@{ Credentials = @(@{ Secret = 'sentinel }) }" }

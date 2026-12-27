@@ -16,6 +16,19 @@ Describe 'Set-OwnerOnlyPermission' -Tag Unit -Skip:(-not ($IsLinux -or $IsMacOS)
             (Get-Item -LiteralPath $file).UnixMode | Should -Be '-rw-------'
         }
 
+        It 'removes the access rules that macOS inherits from the folder' -Skip:(-not $IsMacOS) {
+            $folder = New-Item -Path (Join-Path $TestDrive 'shared') -ItemType Directory
+            /bin/chmod +a 'everyone allow read,search,file_inherit,directory_inherit' $folder
+            $file = New-Item -Path (Join-Path $folder 'file') -ItemType File
+            (/bin/ls -le $file) -join ' ' | Should -Match 'everyone'
+
+            Set-OwnerOnlyPermission -Path $file -Mode 600
+            Set-OwnerOnlyPermission -Path $folder -Mode 700
+
+            (/bin/ls -le $file) -join ' ' | Should -Not -Match 'everyone'
+            (/bin/ls -lde $folder) -join ' ' | Should -Not -Match 'everyone'
+        }
+
         It 'fails when chmod cannot start, whatever the error preference' {
             $file = New-Item -Path (Join-Path $TestDrive 'other') -ItemType File
             $ErrorActionPreference = 'Continue'

@@ -26,6 +26,11 @@
 
     # Without Stop, a chmod that cannot start leaves $LASTEXITCODE as it was.
     $ErrorActionPreference = 'Stop'
+    # macOS keeps access rules inherited from the folder next to the mode; a chmod from GNU coreutils cannot remove them.
+    if ($IsMacOS) {
+        /bin/chmod -N $Path
+        if ($LASTEXITCODE) { throw "Cannot remove the access rules of '$Path'." }
+    }
     # [IO.File]::SetUnixFileMode needs PowerShell 7.3.
     chmod $Mode $Path
     if ($LASTEXITCODE) { throw "Cannot restrict '$Path' to your user account." }
