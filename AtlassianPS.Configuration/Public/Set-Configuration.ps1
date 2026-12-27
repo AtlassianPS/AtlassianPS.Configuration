@@ -37,6 +37,7 @@
 
         $reservedNames = @('ServerList')
         $configurationChanged = $false
+        $previousConfiguration = $script:Configuration.Clone()
     }
 
     process {
@@ -94,7 +95,12 @@
 
     end {
         if ($configurationChanged) {
-            Save-Configuration
+            try { Save-Configuration }
+            catch {
+                # A value that cannot be saved would make every later save fail too.
+                $script:Configuration = $previousConfiguration
+                throw
+            }
         }
 
         Write-Verbose "Function ended"

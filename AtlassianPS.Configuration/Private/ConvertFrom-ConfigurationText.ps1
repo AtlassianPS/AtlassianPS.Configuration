@@ -23,7 +23,8 @@
 
     $parseErrors = $null
     $ast = [System.Management.Automation.Language.Parser]::ParseInput($Text, [ref]$null, [ref]$parseErrors)
-    if ($parseErrors) { throw "line $($parseErrors[0].Extent.StartLineNumber): $($parseErrors[0].Message)" }
+    # The message of the parser can repeat text of the file, which may hold a password.
+    if ($parseErrors) { throw "line $($parseErrors[0].Extent.StartLineNumber) has a syntax error." }
 
     # Allowing only the syntax of values keeps everything else, such as redirections and traps, from being ignored.
     $supportedSyntax = 'ScriptBlock', 'NamedBlock', 'StatementBlock', 'Pipeline', 'CommandExpression', 'ParenExpression', 'Hashtable', 'ArrayLiteral',

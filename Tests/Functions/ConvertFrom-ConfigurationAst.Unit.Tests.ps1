@@ -57,6 +57,8 @@ Q = 'two'
             @{ Name = 'a parameter without value'; Text = "@{`nA = (AtlassianPSMessageStyle -Indent 2 -TimeStamp) }"; Line = 2 }
             @{ Name = 'a parameter without value before another'; Text = "@{`nA = (AtlassianPSMessageStyle -TimeStamp -Indent 2) }"; Line = 2 }
             @{ Name = 'a parameter joined to its value'; Text = "@{`nA = (AtlassianPSMessageStyle -TimeStamp:`$true) }"; Line = 2 }
+            @{ Name = 'a joined value before another'; Text = "@{`nA = (AtlassianPSMessageStyle -TimeStamp:`$false 3) }"; Line = 2 }
+            @{ Name = 'a parameter that is set twice'; Text = "@{`nA = (AtlassianPSServerData -Id 1 -Name a -Uri 'https://a.example' -Uri 'https://b.example' -Type Jira) }"; Line = 2 }
             @{ Name = 'an unknown parameter'; Text = "@{`nA = (AtlassianPSServerData -Id 1 -Name a -Uri 'https://a.example' -Type Jira -Other 1) }"; Line = 2 }
             @{ Name = 'a common parameter'; Text = "@{`nA = (Guid '11111111-2222-3333-4444-555555555555' -OutVariable global:x) }"; Line = 2 }
             @{ Name = 'a surplus value'; Text = "@{`nA = (Guid '11111111-2222-3333-4444-555555555555' 'x') }"; Line = 2 }
@@ -78,6 +80,17 @@ Q = 'two'
 
             { Read-SettingText $Text.Replace('{0}', $marker) } | Should -Throw "*Configuration.psd1*line $Line*"
             $marker | Should -Not -Exist
+        }
+
+        It 'keeps secrets in <Name> out of the error' -ForEach @(
+            @{ Name = 'an invalid address'; Text = "@{ A = (AtlassianPSServerData -Id 1 -Name a -Uri 'https://user:s3cret@a.example:99999/?token=s3cret' -Type Jira) }" }
+            @{ Name = 'damaged encrypted text'; Text = "@{ A = (ConvertTo-SecureString 's3cret') }" }
+            @{ Name = 'text with a syntax error'; Text = "@{ A = 'x's3cret }" }
+        ) {
+            $message = try { Read-SettingText $Text } catch { "$_" }
+
+            $message | Should -BeLike '*Configuration.psd1*line 1*'
+            $message | Should -Not -BeLike '*s3cret*'
         }
     }
 }

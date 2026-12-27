@@ -108,6 +108,14 @@ Describe "Set-Configuration" -Tag Unit {
                 Should -Invoke "Save-Configuration" -ModuleName "AtlassianPS.Configuration" -Exactly -Times 0 -Scope It
             }
 
+            It "keeps the previous settings when the save fails" {
+                Mock Save-Configuration -ModuleName "AtlassianPS.Configuration" { throw "cannot save" }
+
+                { Set-Configuration -Name "Foo" -Value ([Double]::NaN) } | Should -Throw "cannot save"
+
+                (Get-Configuration | Where-Object Name -eq "Foo").Value | Should -Be "lorem ipsum"
+            }
+
             It "appends a value to an entry" {
                 Get-Configuration | Should -HaveCount 4
                 (Get-Configuration | Where-Object Name -eq "Bar").Value | Should -Be 42
