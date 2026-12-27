@@ -33,5 +33,8 @@
     }
     # [IO.File]::SetUnixFileMode needs PowerShell 7.3.
     chmod $Mode $Path
-    if ($LASTEXITCODE) { throw "Cannot restrict '$Path' to your user account." }
+    # Some network drives report success and keep the old permissions. A folder can also have the setgid or sticky bit, shown as S or T.
+    if ($LASTEXITCODE -or (Get-Item -LiteralPath $Path -Force).UnixMode -cnotmatch '--[-S]--[-T]$') {
+        throw "Cannot restrict '$Path' to your user account."
+    }
 }

@@ -22,6 +22,19 @@ Describe "General project validation" -Tag Build {
         $module | Should -BeOfType [PSModuleInfo]
     }
 
+    It "asks for a fresh session when the types of an older version are loaded" {
+        $runner = Join-Path $TestDrive 'older-types.ps1'
+        Set-Content $runner @'
+param($Manifest)
+Add-Type 'namespace AtlassianPS { public class ServerData {} public class Connection {} public class HeadersTransformationAttribute {} }'
+try { Import-Module $Manifest -ErrorAction Stop }
+catch { "$_" }
+'@
+        $engine = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+
+        & $engine -NoLogo -NonInteractive -NoProfile -File $runner $script:moduleToTest | Should -BeLike '*Start a fresh PowerShell session*'
+    }
+
     It "has public functions" {
         Import-Module $script:moduleToTest
         (Get-Command -Module $env:BHProjectName | Measure-Object).Count | Should -BeGreaterThan 0

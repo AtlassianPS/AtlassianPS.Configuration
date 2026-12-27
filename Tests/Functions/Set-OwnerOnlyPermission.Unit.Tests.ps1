@@ -43,5 +43,20 @@ Describe 'Set-OwnerOnlyPermission' -Tag Unit -Skip:(-not ($IsLinux -or $IsMacOS)
         It 'fails when the permissions cannot be set' {
             { Set-OwnerOnlyPermission -Path (Join-Path $TestDrive 'missing') -Mode 600 2> $null } | Should -Throw 'Cannot *missing*'
         }
+
+        It 'fails when chmod succeeds but changes nothing' {
+            $file = New-Item -Path (Join-Path $TestDrive 'share') -ItemType File
+            chmod 644 $file
+            Mock chmod { $global:LASTEXITCODE = 0 }
+
+            { Set-OwnerOnlyPermission -Path $file -Mode 600 } | Should -Throw 'Cannot restrict*'
+        }
+
+        It 'accepts a folder with the setgid and sticky bits' {
+            $folder = New-Item -Path (Join-Path $TestDrive '.group') -ItemType Directory
+            chmod 3755 $folder
+
+            { Set-OwnerOnlyPermission -Path $folder -Mode 700 } | Should -Not -Throw
+        }
     }
 }

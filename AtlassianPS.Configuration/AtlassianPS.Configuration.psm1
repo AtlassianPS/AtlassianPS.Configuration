@@ -1,5 +1,7 @@
 ﻿#region Dependencies
-if (('AtlassianPS.ServerData' -as [Type]) -and -not ('AtlassianPS.HeadersTransformationAttribute' -as [Type])) {
+# GetSecret is the newest member that the module calls.
+$connectionType = 'AtlassianPS.Connection' -as [Type]
+if (('AtlassianPS.ServerData' -as [Type]) -and -not ($connectionType -and $connectionType.GetMethod('GetSecret'))) {
     throw 'An older Configuration type assembly is loaded. Start a fresh PowerShell session before importing this version.'
 }
 

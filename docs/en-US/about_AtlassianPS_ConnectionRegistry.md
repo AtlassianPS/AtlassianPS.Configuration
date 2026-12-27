@@ -64,8 +64,13 @@ Errors from these methods reach PowerShell wrapped in a MethodInvocationExceptio
 ### Saved credentials
 
 `Save-AtlassianCredential` saves the credential of a registered connection.
-When the user supplies no authentication, call `Get-AtlassianSavedCredential` with the product, the connection name and the address, and pass the result to `NewCandidate`.
+When the user supplies no authentication, call `Get-AtlassianSavedCredential` with the product, the connection name and the address.
 Always pass `-Uri`, so that a credential goes only to the address it was saved for.
+Skip a result whose `Secret` is `$null`, because it cannot be decrypted.
+
+Pass the `AuthenticationMode` of the result to `NewCandidate`.
+For `Credential`, also pass a PSCredential made from `Username` and `Secret`.
+For the token modes, pass `Username` as the email address and `Secret` as the token.
 
 ### Resolving a connection
 
