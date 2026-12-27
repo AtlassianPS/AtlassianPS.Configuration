@@ -25,17 +25,21 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 * Settings are saved in `~/.atlassianps/config.psd1` on every platform.
   To keep your saved servers and settings, move the file of an earlier version once, before you import the module:
 
+  Windows:
+
   ```powershell
-  # Windows
   $null = New-Item "$env:UserProfile/.atlassianps" -ItemType Directory -Force
   Move-Item "$env:AppData/powershell/AtlassianPS/AtlassianPS.Configuration/Configuration.psd1" "$env:UserProfile/.atlassianps/config.psd1"
+  ```
 
-  # Linux and macOS
+  Linux and macOS:
+
+  ```powershell
   $null = New-Item ~/.atlassianps -ItemType Directory -Force
   Move-Item ~/.local/share/powershell/AtlassianPS/AtlassianPS.Configuration/Configuration.psd1 ~/.atlassianps/config.psd1
   ```
 
-  On Linux and macOS, use the first folder in `$XDG_CONFIG_DIRS` instead of `~/.local/share` if the variable is set.
+  On Linux and macOS, use the first folder in `$env:XDG_CONFIG_DIRS` instead of `~/.local/share` if the variable is set.
 * Build and tests use disposable Configuration storage and preserve user profiles.
 * Server profiles hold only `Id`, `Name`, `Uri`, `Type` and custom `Headers`.
   `-Headers` of `Add-AtlassianServerConfiguration` and `Set-AtlassianServerConfiguration` rejects headers that carry or may carry credentials, such as `Authorization`, `Cookie` or `X-API-Key`, headers the HTTP client manages, such as `Host` or `Content-Length`, and malformed names or values.
