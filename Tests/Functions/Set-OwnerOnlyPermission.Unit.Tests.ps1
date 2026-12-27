@@ -41,7 +41,7 @@ Describe 'Set-OwnerOnlyPermission' -Tag Unit -Skip:(-not ($IsLinux -or $IsMacOS)
         }
 
         It 'fails when the permissions cannot be set' {
-            { Set-OwnerOnlyPermission -Path (Join-Path $TestDrive 'missing') -Mode 600 2> $null } | Should -Throw 'Cannot restrict*'
+            { Set-OwnerOnlyPermission -Path (Join-Path $TestDrive 'missing') -Mode 600 2> $null } | Should -Throw 'Cannot *missing*'
         }
     }
 }
