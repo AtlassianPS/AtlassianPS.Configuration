@@ -134,4 +134,29 @@ Describe 'AtlassianPS.Connection' -Tag Unit {
         $basic.Dispose()
         $apiToken.Dispose()
     }
+
+    It 'returns what the user signed in with: <Mode>' -ForEach @(
+        @{ Mode = 'Credential'; Email = $null; Username = 'user'; Token = $null }
+        @{ Mode = 'ApiToken'; Email = 'me@example.com'; Username = 'me@example.com'; Token = 'secret' }
+        @{ Mode = 'PersonalAccessToken'; Email = $null; Username = $null; Token = 'secret' }
+    ) {
+        $credential = if ($Mode -eq 'Credential') { [PSCredential]::new('user', (ConvertTo-SecureString 'secret' -AsPlainText -Force)) }
+        $connection = $registry.NewCandidate('login', 'https://example.com', $Mode, $Email, $credential, $Token)
+        $connection.SetValidationResult('Server', 'validated-account')
+
+        $secret = $connection.GetSecret()
+        [PSCredential]::new('any', $secret).GetNetworkCredential().Password | Should -Be 'secret'
+        $connection.AuthenticationUsername | Should -Be $Username
+        $connection.Username | Should -Be 'validated-account'
+
+        $secret.Dispose()
+        $connection.GetAuthorizationHeader() | Should -Not -BeNullOrEmpty
+
+        $connection.Dispose()
+        { $connection.GetSecret() } | Should -Throw '*disconnected*'
+    }
+
+    It 'has no secret when it is anonymous' {
+        $candidate.GetSecret() | Should -BeNullOrEmpty
+    }
 }

@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
   Connecting again with the name, endpoint and user of an active connection replaces it; a name in use for another endpoint or user is an error.
   The `Uri` of a connection is the address the user connected to, on Cloud and Data Center alike, and listings show it.
   A connection made with a profile's custom headers returns them from `GetRequestHeaders()` only for requests to the scheme, host and port of the profile's endpoint.
+* `Save-AtlassianCredential`, `Get-AtlassianSavedCredential` and `Remove-AtlassianSavedCredential` keep credentials of connections for later sessions in `~/.atlassianps/credentials.psd1`, separate from the settings.
+  Nothing is saved unless you ask for it.
+  The secret is encrypted on Windows; on Linux and macOS, only your user account can open the file.
 * Verbose parameter traces use the same private redaction helper as debug traces.
 * `about_AtlassianPS_Authentication` walks users through signing in, passing secrets, saving profiles, choosing a connection and routing headers, with diagrams.
 * `about_AtlassianPS_ConnectionRegistry` describes the registry and connection members for authors of product modules.

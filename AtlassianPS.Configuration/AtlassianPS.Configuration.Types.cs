@@ -304,7 +304,6 @@ namespace AtlassianPS
     {
         private readonly ConnectionRegistry registry;
         private PSCredential credential;
-        private String authenticationUsername;
         private System.Security.SecureString token;
         private WebRequestSession webSession;
         private Hashtable requestHeaders;
@@ -326,7 +325,7 @@ namespace AtlassianPS
             BaseUri = baseUri;
             AuthenticationMode = mode;
             Username = credential == null ? email : credential.UserName;
-            authenticationUsername = Username;
+            AuthenticationUsername = Username;
             this.credential = credential == null
                 ? null
                 : new PSCredential(credential.UserName, credential.Password.Copy());
@@ -346,6 +345,8 @@ namespace AtlassianPS
         public String CloudId { get; private set; }
         public String DeploymentType { get; private set; }
         public String Username { get; private set; }
+        // What the user signs in with; validation can replace Username with an account ID.
+        public String AuthenticationUsername { get; private set; }
         public String AuthenticationMode { get; private set; }
         public String State { get; private set; }
 
@@ -437,7 +438,7 @@ namespace AtlassianPS
                 }
 
                 return "Basic " + Convert.ToBase64String(
-                    System.Text.Encoding.UTF8.GetBytes(authenticationUsername + ":" + secret));
+                    System.Text.Encoding.UTF8.GetBytes(AuthenticationUsername + ":" + secret));
             }
             finally
             {
@@ -448,6 +449,22 @@ namespace AtlassianPS
 
                 secret = null;
             }
+        }
+
+        // Returns a copy that the caller disposes, or null for an anonymous connection.
+        public System.Security.SecureString GetSecret()
+        {
+            if (State == "Disconnected")
+            {
+                throw new InvalidOperationException("Connection is disconnected.");
+            }
+
+            if (AuthenticationMode == "Anonymous")
+            {
+                return null;
+            }
+
+            return credential == null ? token.Copy() : credential.Password.Copy();
         }
 
         // Custom headers belong to the endpoint the user named.
